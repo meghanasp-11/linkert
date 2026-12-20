@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Save to LinkRet</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1726; color: #e8eefc; width: 360px; }
+    .wrap { padding: 14px; }
+    h1 { margin: 0 0 4px; font-size: 16px; }
+    p.sub { margin: 0 0 12px; color: #9aa8c3; font-size: 12px; }
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 12px; color: #cbd7ee; margin-bottom: 4px; }
+    input[type="text"], input[type="url"], input[type="number"], input[type="datetime-local"], select {
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #2f3f5d;
+      background: #121b2d; color: #e8eefc; font: inherit; color-scheme: dark;
+    }
+    input:focus, select:focus { outline: none; border-color: #6f93ff; box-shadow: 0 0 0 2px rgba(111,147,255,.15); }
+    .meta { font-size: 11px; color: #9aa8c3; word-break: break-word; margin-top: 4px; min-height: 14px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+    .chip { padding: 7px 10px; border-radius: 999px; border: 1px solid #31435f; background: #141d2f; color: #dbe6fb; font-size: 12px; cursor: pointer; }
+    .chip:hover { border-color: #4a6694; }
+    .chip.active { background: rgba(124,156,255,.2); border-color: #6f93ff; color: #e6eeff; }
+    .timer-box, .category-box { padding: 10px; border: 1px solid #22314a; border-radius: 10px; background: #10192a; }
+    .timer-row { display: grid; grid-template-columns: 1fr 96px; gap: 6px; align-items: center; margin-top: 6px; }
+    .cat-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+    .cat-row input { flex: 1; min-width: 0; }
+    .mini-btn { padding: 9px 10px; border-radius: 8px; border: 1px solid #3a4f77; background: #182235; color: #dbe6fb; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .mini-btn:hover { border-color: #6f93ff; }
+    .sub-label { font-size: 11px; color: #9fb0cc; margin-top: 8px; margin-bottom: 4px; display: block; }
+    .preview { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 11px; line-height: 1.35; border: 1px solid #2a3752; background: rgba(154,168,195,.06); color: #b8c6de; }
+    .preview.ok { color: #cfe0ff; background: rgba(124,156,255,.1); border-color: rgba(124,156,255,.28); }
+    .preview.warn { color: #ffdca8; background: rgba(255,190,92,.08); border-color: rgba(255,190,92,.28); }
+    .preview.error { color: #ffb3bd; background: rgba(255,123,138,.08); border-color: rgba(255,123,138,.25); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    button.save { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #6f93ff; background: #6f93ff; color: #fff; font-weight: 600; cursor: pointer; }
+    button.save:disabled { opacity: .7; cursor: default; }
+    .status { margin-top: 10px; font-size: 12px; min-height: 16px; color: #9cc7ff; }
+    .status.error { color: #ffb0b8; }
+    .settings { margin-top: 10px; padding-top: 10px; border-top: 1px solid #22314a; }
+    .small { font-size: 11px; color: #8ea0bf; margin-top: 4px; }
+    .selected-cat { font-size: 11px; color: #b8c6de; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Save to LinkRet</h1>
+    <p class="sub">Capture this tab and choose when to be reminded.</p>
+
+    <div class="field">
+      <label for="url">URL</label>
+      <input id="url" type="url" placeholder="https://..." />
+      <div id="titleMeta" class="meta"></div>
+    </div>
+
+    <div class="field">
+      <label for="note">1-line note (optional)</label>
+      <input id="note" type="text" maxlength="280" placeholder="Why save this?" />
+    </div>
+
+    <div class="field">
+      <label>Category</label>
+      <div class="category-box">
+        <div id="categoryChips" class="chips"></div>
+        <div class="cat-row">
+          <input id="newCategoryInput" type="text" maxlength="40" placeholder="New category (e.g. Education)" />
+          <button type="button" id="addCategoryBtn" class="mini-btn">Add</button>
+        </div>
+        <div id="selectedCategoryText" class="selected-cat">Selected: General</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>When should we remind you? (optional)</label>
+      <div class="timer-box">
+        <div class="chips">
+          <button type="button" class="chip timer-chip active" data-timer="none">No alert</button>
+          <button type="button" class="chip timer-chip" data-timer="30">30 min</button>
+          <button type="button" class="chip timer-chip" data-timer="60">1 hr</button>
+          <button type="button" class="chip timer-chip" data-timer="120">2 hr</button>
+          <button type="button" class="chip timer-chip" data-timer="tomorrow">Tomorrow</button>
+        </div>
+
+        <label class="sub-label" for="customValue">Custom timer (auto-applies)</label>
+        <div class="timer-row">
+          <input id="customValue" type="number" min="1" max="10080" inputmode="numeric" placeholder="45" />
+          <select id="customUnit" aria-label="Timer unit">
+            <option value="minutes">Minutes</option>
+            <option value="hours">Hours</option>
+          </select>
+        </div>
+
+        <label class="sub-label" for="remindAtInput">Or pick exact date &amp; time</label>
+        <input id="remindAtInput" type="datetime-local" />
+        <div id="remindPreview" class="preview">No alert - saved to your list.</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="saveBtn" class="save">Save link</button>
+    </div>
+    <div id="status" class="status"></div>
+
+    <div class="settings">
+      <label for="apiBase">LinkRet API base</label>
+      <input id="apiBase" type="text" value="http://localhost:8080" />
+      <div class="small">Default is local dev. Change if your app is hosted elsewhere.</div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

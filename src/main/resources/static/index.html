@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <title>LinkRet - Link + Alert</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">LR</div>
+        <div>
+          <h1>LinkRet</h1>
+          <p class="tagline">Save links. Get smart nudges.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="settingsBtn" class="ghost-btn" title="Digest settings">Settings</button>
+      </div>
+    </header>
+
+    <section class="category-bar card">
+      <div class="section-head row">
+        <div>
+          <p class="eyebrow">Your categories</p>
+          <h2>Saved links</h2>
+        </div>
+        <span id="viewMeta" class="muted small"></span>
+      </div>
+      <div id="categoryChips" class="chips">
+        <button class="chip active" data-category="__all__">All</button>
+        <button class="chip chip-add" id="addCategoryBtn" type="button" title="Create a category">+ Category</button>
+      </div>
+      <div id="newCategoryRow" class="new-category-row hidden">
+        <input id="newCategoryInput" type="text" maxlength="40" placeholder="New category name (e.g. Education)" />
+        <button id="saveCategoryBtn" type="button" class="primary-btn small-btn">Add</button>
+        <button id="cancelCategoryBtn" type="button" class="ghost-btn small-btn">Cancel</button>
+      </div>
+    </section>
+
+    <main>
+      <div class="section-head row list-head">
+        <div>
+          <h2 id="listTitle">All links</h2>
+          <p id="statusLine" class="status-line muted">Loading...</p>
+        </div>
+        <button id="refreshBtn" class="ghost-btn">Refresh</button>
+      </div>
+      <div id="cards" class="cards"></div>
+      <div id="emptyState" class="empty hidden">
+        <div class="empty-icon">&#10024;</div>
+        <h3>No links yet</h3>
+        <p class="muted">Tap <strong>+</strong> to save a link. It will appear right here.</p>
+      </div>
+    </main>
+
+    <button id="fab" class="fab" aria-label="Add link">+</button>
+  </div>
+
+  <!-- Quick Add Modal -->
+  <div id="addModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-backdrop" data-close="addModal"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Quick add</p>
+          <h3 id="addModalTitle">Save a link</h3>
+        </div>
+        <button class="icon-btn" data-close="addModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="addForm" class="form">
+        <label class="field">
+          <span>URL <span class="req">*</span></span>
+          <input id="urlInput" type="url" name="url" placeholder="https://..." required />
+        </label>
+        <label class="field">
+          <span>1-line note (optional)</span>
+          <input id="noteInput" type="text" name="userNote" maxlength="280" placeholder="Why did you save this?" />
+        </label>
+
+        <div class="field">
+          <span>Category</span>
+          <div id="categoryPicker" class="chips wrap category-picker"></div>
+          <div class="category-new-inline">
+            <input id="newCategoryInline" type="text" maxlength="40" placeholder="Or type a new category (e.g. Education)" />
+            <button type="button" id="useNewCategoryBtn" class="ghost-btn small-btn">Use</button>
+          </div>
+          <p id="categoryHint" class="muted small">Pick a category or type a new one. Leave as "General" if you want.</p>
+        </div>
+
+        <div class="field">
+          <span>When should we remind you? (optional)</span>
+          <div class="chips wrap" id="quickTimerChips">
+            <button type="button" class="chip timer-chip active" data-timer="none">No alert</button>
+            <button type="button" class="chip timer-chip" data-timer="30">30 min</button>
+            <button type="button" class="chip timer-chip" data-timer="60">1 hr</button>
+            <button type="button" class="chip timer-chip" data-timer="120">2 hr</button>
+            <button type="button" class="chip timer-chip" data-timer="tomorrow">Tomorrow</button>
+          </div>
+
+          <div class="timer-custom">
+            <div class="timer-custom-row">
+              <label class="sub-label" for="customTimerValue">Custom timer (auto-applies)</label>
+              <div class="timer-inputs">
+                <input id="customTimerValue" type="number" min="1" max="10080" inputmode="numeric" placeholder="45" />
+                <select id="customTimerUnit" aria-label="Timer unit">
+                  <option value="minutes">Minutes</option>
+                  <option value="hours">Hours</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="timer-custom-row">
+              <label class="sub-label" for="remindAtInput">Or pick exact date &amp; time</label>
+              <input id="remindAtInput" type="datetime-local" />
+            </div>
+          </div>
+
+          <p id="remindPreview" class="remind-preview">No alert &mdash; saved to Library.</p>
+        </div>
+
+        <div id="addError" class="form-error hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" data-close="addModal">Cancel</button>
+          <button type="submit" id="saveBtn" class="primary-btn">Save link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Preferences</p>
+          <h3 id="settingsTitle">Digest settings &amp; alerts</h3>
+        </div>
+        <button class="icon-btn" data-close="settingsModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="settingsForm" class="form">
+        <label class="field">
+          <span>Digest time</span>
+          <input id="digestTimeInput" type="time" required />
+        </label>
+        <label class="field">
+          <span>Digest days</span>
+          <input id="digestDaysInput" type="text" placeholder="SUN or MON,WED,FRI or DAILY" />
+          <small class="muted">Use comma-separated day codes (MON..SUN) or DAILY.</small>
+        </label>
+        <label class="field">
+          <span>Timezone (IANA)</span>
+          <input id="timezoneInput" type="text" placeholder="Asia/Kolkata" />
+        </label>
+        <div id="settingsError" class="form-error hidden"></div>
+        <div class="modal-actions wrap">
+          <button type="button" id="enableAlertsBtn" class="secondary-btn">Enable Alerts</button>
+          <div class="spacer"></div>
+          <button type="button" class="ghost-btn" data-close="settingsModal">Cancel</button>
+          <button type="submit" id="saveSettingsBtn" class="primary-btn">Save settings</button>
+        </div>
+        <p id="alertsStatus" class="muted small"></p>
+      </form>
+    </div>
+  </div>
+
+  <div id="alertBannerHost" class="alert-banner-host"></div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
