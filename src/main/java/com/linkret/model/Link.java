@@ -15,6 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -34,6 +35,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@DynamicUpdate
 public class Link {
 
     @Id
@@ -76,6 +78,13 @@ public class Link {
     @Column(name = "remind_at")
     private Instant remindAt;
 
+    /**
+     * The reminder strategy selected by the user: NONE, CUSTOM, TONIGHT, WEEKEND or DIGEST.
+     * Nullable to stay compatible with rows created before this column existed.
+     */
+    @Column(name = "alert_preset", length = 20)
+    private String alertPreset = "NONE";
+
     @Builder.Default
     @Column(name = "snooze_count", nullable = false)
     private Integer snoozeCount = 0;
@@ -96,6 +105,9 @@ public class Link {
         }
         if (this.estDurationMins == null) {
             this.estDurationMins = 5;
+        }
+        if (this.alertPreset == null || this.alertPreset.isBlank()) {
+            this.alertPreset = "NONE";
         }
         if (this.status == null) {
             this.status = LinkStatus.ACTIVE;

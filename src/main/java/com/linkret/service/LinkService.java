@@ -1,6 +1,7 @@
 package com.linkret.service;
 
 import com.linkret.controller.dto.CreateLinkRequest;
+import com.linkret.controller.dto.UpdateLinkRequest;
 import com.linkret.model.Link;
 import com.linkret.model.LinkStatus;
 import com.linkret.model.UserProfile;
@@ -8,6 +9,8 @@ import com.linkret.repository.LinkRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -34,6 +37,9 @@ public class LinkService {
     private static final LocalTime WEEKEND_REMIND_TIME = LocalTime.of(10, 0);
     private static final String DEFAULT_TOPIC_TAG = "General";
     private static final int DEFAULT_EST_DURATION_MINS = 5;
+    private static final int MAX_URL_LENGTH = 2048;
+    private static final int MAX_NOTE_LENGTH = 500;
+    private static final int MAX_TOPIC_LENGTH = 100;
 
     private final LinkRepository linkRepository;
     private final ProfileService profileService;
@@ -46,22 +52,21 @@ public class LinkService {
         }
 
         String normalizedUrl = request.url().trim();
+        if (normalizedUrl.length() > MAX_URL_LENGTH) {
+            throw new IllegalArgumentException("url must be at most " + MAX_URL_LENGTH + " characters");
+        }
         URI parsedUri = parseAndValidateUrl(normalizedUrl);
 
         if (request.estDurationMins() != null && request.estDurationMins() < 0) {
             throw new IllegalArgumentException("estDurationMins must be >= 0");
         }
 
+        String userNote = normalizeNote(request.userNote());
+        String topicTag = normalizeTopic(request.topicTag());
         UserProfile profile = profileService.getOrCreateDefaultProfile();
         ZoneId userZone = resolveZoneId(profile.getTimezone());
         String platform = detectPlatform(parsedUri.getHost());
-        Instant remindAt = resolveRemindAt(request.alertPreset(), request.remindAt(), userZone);
-
-        // If the user picked a specific non-General category, preserve it.
-        // Otherwise use "General" as the default; enrichment will override it when it has a better guess.
-        String topicTag = (request.topicTag() == null || request.topicTag().isBlank())
-                ? DEFAULT_TOPIC_TAG
-                : request.topicTag().trim();
+        Reminder reminder = resolveReminder(request.alertPreset(), request.remindAt(), userZone);
 
         int estDurationMins = (request.estDurationMins() == null)
                 ? DEFAULT_EST_DURATION_MINS
@@ -71,18 +76,72 @@ public class LinkService {
                 .userId(profile.getId())
                 .url(normalizedUrl)
                 .platform(platform)
-                .userNote(request.userNote() != null ? request.userNote().trim() : null)
+                .userNote(userNote)
                 .topicTag(topicTag)
                 .estDurationMins(estDurationMins)
                 .status(LinkStatus.ACTIVE)
-                .remindAt(remindAt)
+                .remindAt(reminder.remindAt())
+                .alertPreset(reminder.preset())
                 .snoozeCount(0)
                 .build();
 
         Link saved = linkRepository.save(link);
-        // Fire-and-forget enrichment: API returns immediately; Jsoup/Gemini run on enrichmentExecutor.
-        enrichmentService.enrichLinkAsync(saved.getId());
+        scheduleEnrichmentAfterCommit(saved.getId());
         return saved;
+    }
+
+    /**
+     * Runs enrichment only after the creating transaction commits so the async worker
+     * always sees the committed row and can never write stale entity state back.
+     */
+    private void scheduleEnrichmentAfterCommit(UUID linkId) {
+        if (linkId == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    enrichmentService.enrichLinkAsync(linkId);
+                }
+            });
+        } else {
+            enrichmentService.enrichLinkAsync(linkId);
+        }
+    }
+
+    @Transactional
+    public Link updateLink(UUID id, UpdateLinkRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Request body is required");
+        }
+        Link link = findLinkOrThrow(id);
+
+        if (request.userNote() != null) {
+            link.setUserNote(normalizeNote(request.userNote()));
+        }
+        if (request.topicTag() != null) {
+            link.setTopicTag(normalizeTopic(request.topicTag()));
+        }
+
+        if (Boolean.TRUE.equals(request.clearReminder())) {
+            link.setRemindAt(null);
+            link.setAlertPreset("NONE");
+        } else if (request.alertPreset() != null && !request.alertPreset().isBlank()) {
+            UserProfile profile = profileService.getOrCreateDefaultProfile();
+            Reminder reminder = resolveReminder(
+                    request.alertPreset(),
+                    request.remindAt(),
+                    resolveZoneId(profile.getTimezone())
+            );
+            link.setRemindAt(reminder.remindAt());
+            link.setAlertPreset(reminder.preset());
+        } else if (request.remindAt() != null) {
+            link.setRemindAt(request.remindAt());
+            link.setAlertPreset("CUSTOM");
+        }
+
+        return linkRepository.save(link);
     }
 
     @Transactional(readOnly = true)
@@ -104,9 +163,13 @@ public class LinkService {
         );
     }
 
+    /**
+     * The active library only. Completed (DONE) and archived links are intentionally excluded
+     * so marking a link as done actually removes it from the reading list.
+     */
     @Transactional(readOnly = true)
     public Map<String, List<Link>> getLibraryGroupedByTopic() {
-        List<Link> links = linkRepository.findByStatusNotOrderByCreatedAtDesc(LinkStatus.ARCHIVED);
+        List<Link> links = linkRepository.findByStatusOrderByCreatedAtDesc(LinkStatus.ACTIVE);
         Map<String, List<Link>> grouped = new LinkedHashMap<>();
         for (Link link : links) {
             String tag = (link.getTopicTag() == null || link.getTopicTag().isBlank())
@@ -124,6 +187,7 @@ public class LinkService {
         }
         Link link = findLinkOrThrow(id);
         link.setRemindAt(Instant.now().plus(days, ChronoUnit.DAYS));
+        link.setAlertPreset("CUSTOM");
         link.setStatus(LinkStatus.ACTIVE);
         int currentCount = link.getSnoozeCount() != null ? link.getSnoozeCount() : 0;
         link.setSnoozeCount(currentCount + 1);
@@ -141,6 +205,7 @@ public class LinkService {
         }
         Link link = findLinkOrThrow(id);
         link.setRemindAt(newRemindAt);
+        link.setAlertPreset("CUSTOM");
         link.setStatus(LinkStatus.ACTIVE);
         int currentCount = link.getSnoozeCount() != null ? link.getSnoozeCount() : 0;
         link.setSnoozeCount(currentCount + 1);
@@ -163,6 +228,28 @@ public class LinkService {
     private Link findLinkOrThrow(UUID id) {
         return linkRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Link not found with id: " + id));
+    }
+
+    private String normalizeNote(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() > MAX_NOTE_LENGTH) {
+            throw new IllegalArgumentException("userNote must be at most " + MAX_NOTE_LENGTH + " characters");
+        }
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeTopic(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return DEFAULT_TOPIC_TAG;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() > MAX_TOPIC_LENGTH) {
+            throw new IllegalArgumentException("topicTag must be at most " + MAX_TOPIC_LENGTH + " characters");
+        }
+        return trimmed;
     }
 
     private URI parseAndValidateUrl(String url) {
@@ -208,37 +295,46 @@ public class LinkService {
         }
     }
 
-    private Instant resolveRemindAt(String alertPreset, Instant explicitRemindAt, ZoneId zoneId) {
-        if (explicitRemindAt != null) {
-            return explicitRemindAt;
-        }
+    private Reminder resolveReminder(String alertPreset, Instant explicitRemindAt, ZoneId zoneId) {
         if (alertPreset == null || alertPreset.isBlank()) {
-            return null;
+            return explicitRemindAt != null
+                    ? new Reminder(explicitRemindAt, "CUSTOM")
+                    : new Reminder(null, "NONE");
         }
 
         String preset = alertPreset.trim().toUpperCase(Locale.ROOT);
         ZonedDateTime now = ZonedDateTime.now(zoneId);
 
         return switch (preset) {
+            case "NONE" -> new Reminder(null, "NONE");
+            case "DIGEST" -> new Reminder(null, "DIGEST");
+            case "CUSTOM" -> {
+                if (explicitRemindAt == null) {
+                    throw new IllegalArgumentException("remindAt is required when alertPreset is CUSTOM");
+                }
+                yield new Reminder(explicitRemindAt, "CUSTOM");
+            }
             case "TONIGHT" -> {
                 ZonedDateTime tonight = now.with(TONIGHT_REMIND_TIME);
                 if (!now.isBefore(tonight)) {
                     tonight = tonight.plusDays(1);
                 }
-                yield tonight.toInstant();
+                yield new Reminder(explicitRemindAt != null ? explicitRemindAt : tonight.toInstant(), "TONIGHT");
             }
             case "WEEKEND" -> {
                 ZonedDateTime saturday = now.getDayOfWeek() == DayOfWeek.SATURDAY
                         && now.isBefore(now.with(WEEKEND_REMIND_TIME))
                         ? now.with(WEEKEND_REMIND_TIME)
                         : now.with(TemporalAdjusters.next(DayOfWeek.SATURDAY)).with(WEEKEND_REMIND_TIME);
-                yield saturday.toInstant();
+                yield new Reminder(explicitRemindAt != null ? explicitRemindAt : saturday.toInstant(), "WEEKEND");
             }
-            case "DIGEST" -> null;
-            case "CUSTOM" -> throw new IllegalArgumentException("remindAt is required when alertPreset is CUSTOM");
             default -> throw new IllegalArgumentException(
-                    "Invalid alertPreset: " + alertPreset + ". Allowed values: TONIGHT, WEEKEND, DIGEST, CUSTOM"
+                    "Invalid alertPreset: " + alertPreset
+                            + ". Allowed values: NONE, TONIGHT, WEEKEND, DIGEST, CUSTOM"
             );
         };
+    }
+
+    private record Reminder(Instant remindAt, String preset) {
     }
 }

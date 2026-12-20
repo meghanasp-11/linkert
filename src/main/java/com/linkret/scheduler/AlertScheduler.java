@@ -62,17 +62,19 @@ public class AlertScheduler {
             return;
         }
 
-        // Build a per-user set of link IDs already alerted as TIME_BASED to avoid duplicate sends.
-        Map<UUID, Set<UUID>> alertedLinkIdsByUser = new java.util.HashMap<>();
+        // Dedupe by link + exact scheduled instant so snoozing a reminder makes it fire again.
+        Map<UUID, Set<String>> alertedKeysByUser = new java.util.HashMap<>();
         for (Link link : dueLinks) {
             UUID userId = link.getUserId();
             if (userId == null || link.getId() == null) {
                 continue;
             }
-            alertedLinkIdsByUser.computeIfAbsent(userId, id -> loadAlertedLinkIds(id, AlertType.TIME_BASED));
+            alertedKeysByUser.computeIfAbsent(userId, this::loadAlertedKeys);
+            Set<String> alreadyAlerted = alertedKeysByUser.get(userId);
 
-            Set<UUID> alreadyAlerted = alertedLinkIdsByUser.get(userId);
-            if (alreadyAlerted.contains(link.getId())) {
+            Instant scheduledFor = link.getRemindAt() != null ? link.getRemindAt() : now;
+            String key = timeAlertKey(link.getId(), scheduledFor);
+            if (alreadyAlerted.contains(key)) {
                 continue;
             }
 
@@ -95,14 +97,14 @@ public class AlertScheduler {
                     .sentAt(now)
                     .build();
             alertRepository.save(alert);
-            alreadyAlerted.add(link.getId());
-            log.info("Dispatched TIME_BASED alert userId={} linkId={} remindAt={}", userId, link.getId(), link.getRemindAt());
+            alreadyAlerted.add(key);
+            log.info("Dispatched TIME_BASED alert userId={} linkId={} remindAt={}", userId, link.getId(), scheduledFor);
         }
     }
 
     /**
      * Bundles pending digest links into ONE DIGEST notification per user when their digest schedule is due.
-     * DIGEST links are modeled as ACTIVE links with remindAt == null (see LinkService: DIGEST preset => null remindAt).
+     * DIGEST links are modeled as ACTIVE links with remindAt == null and alertPreset == DIGEST.
      * Records an Alert row (user+type+scheduledFor) to prevent duplicate sends for the same digest slot.
      */
     void dispatchDigestAlerts(Instant now) {
@@ -143,10 +145,23 @@ public class AlertScheduler {
             return; // nothing to bundle; don't record an empty digest alert
         }
 
-        // Keep the digest compact to avoid notification fatigue.
-        List<Link> selected = digestLinks.size() > 5 ? digestLinks.subList(0, 5) : digestLinks;
-        String title = "Your LinkRet digest (" + digestLinks.size() + " saved link" + (digestLinks.size() == 1 ? "" : "s") + ")";
-        String body = buildDigestBody(selected, digestLinks.size());
+        // Only explicit DIGEST links (or legacy rows with no preset) belong in a digest.
+        // Links already delivered in an earlier digest are skipped to avoid repeating them.
+        Set<UUID> alreadyDigested = loadDigestedLinkIds(profile.getId());
+        List<Link> bundled = new ArrayList<>();
+        for (Link link : digestLinks) {
+            String preset = link.getAlertPreset();
+            boolean eligible = preset == null || preset.isBlank() || "DIGEST".equalsIgnoreCase(preset);
+            if (eligible && !alreadyDigested.contains(link.getId())) {
+                bundled.add(link);
+            }
+        }
+        if (bundled.isEmpty()) {
+            return;
+        }
+        List<Link> selected = bundled.size() > 5 ? bundled.subList(0, 5) : bundled;
+        String title = "Your LinkRet digest (" + bundled.size() + " saved link" + (bundled.size() == 1 ? "" : "s") + ")";
+        String body = buildDigestBody(selected, bundled.size());
 
         List<UUID> linkIds = new ArrayList<>();
         for (Link link : selected) {
@@ -155,7 +170,7 @@ public class AlertScheduler {
 
         pushNotificationService.sendNotification(profile, title, body, Map.of(
                 "type", "DIGEST",
-                "count", digestLinks.size(),
+                "count", bundled.size(),
                 "linkIds", linkIds.stream().map(UUID::toString).toList()
         ));
 
@@ -167,12 +182,28 @@ public class AlertScheduler {
                 .sentAt(now)
                 .build();
         alertRepository.save(alert);
-        log.info("Sent DIGEST alert userId={} count={} scheduledFor={}", profile.getId(), digestLinks.size(), scheduledFor);
+        log.info("Sent DIGEST alert userId={} count={} scheduledFor={}", profile.getId(), bundled.size(), scheduledFor);
     }
 
-    private Set<UUID> loadAlertedLinkIds(UUID userId, AlertType alertType) {
+    private Set<String> loadAlertedKeys(UUID userId) {
+        Set<String> keys = new HashSet<>();
+        List<Alert> alerts = alertRepository.findByUserIdAndAlertType(userId, AlertType.TIME_BASED);
+        for (Alert alert : alerts) {
+            long scheduledMs = alert.getScheduledFor() != null ? alert.getScheduledFor().toEpochMilli() : Long.MIN_VALUE;
+            for (UUID id : parseJsonUuidArray(alert.getLinkIdsJson())) {
+                keys.add(id + "@" + scheduledMs);
+            }
+        }
+        return keys;
+    }
+
+    private String timeAlertKey(UUID linkId, Instant scheduledFor) {
+        return linkId + "@" + (scheduledFor != null ? scheduledFor.toEpochMilli() : Long.MIN_VALUE);
+    }
+
+    private Set<UUID> loadDigestedLinkIds(UUID userId) {
         Set<UUID> ids = new HashSet<>();
-        List<Alert> alerts = alertRepository.findByUserIdAndAlertType(userId, alertType);
+        List<Alert> alerts = alertRepository.findByUserIdAndAlertType(userId, AlertType.DIGEST);
         for (Alert alert : alerts) {
             ids.addAll(parseJsonUuidArray(alert.getLinkIdsJson()));
         }

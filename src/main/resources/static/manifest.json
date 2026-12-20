@@ -1,18 +1,59 @@
 {
-  "name": "LinkRet — Save Links, Get Smart Reminders",
+  "id": "/",
+  "name": "LinkRet — Save it. Remember it.",
   "short_name": "LinkRet",
-  "description": "Save any link in one click, set smart reminders, and get nudged to read when it matters. Zero noise, every link right on time.",
+  "description": "Your personal reading library with smart reminders. Save any link, choose when it matters, and get a quiet nudge.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#ffffff",
-  "theme_color": "#800020",
+  "theme_color": "#ffffff",
+  "categories": ["productivity", "utilities"],
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='56' fill='%23800020'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='140' font-family='system-ui' font-weight='700' fill='%23fff'%3ELR%3C/text%3E%3C/svg%3E",
-      "sizes": "256x256",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Save a link",
+      "short_name": "Save",
+      "description": "Open LinkRet with the save link dialog",
+      "url": "/?action=new",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Saved library",
+      "short_name": "Library",
+      "description": "Jump to your saved links",
+      "url": "/#library",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Settings",
+      "short_name": "Settings",
+      "description": "Digest schedule, timezone and notifications",
+      "url": "/?action=settings",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "share_target": {

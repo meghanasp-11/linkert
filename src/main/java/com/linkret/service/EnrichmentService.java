@@ -2,6 +2,7 @@ package com.linkret.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.linkret.model.Link;
 import com.linkret.repository.LinkRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,11 +12,12 @@ import org.jsoup.nodes.Document;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -37,12 +39,19 @@ public class EnrichmentService {
     private static final String USER_AGENT = "Mozilla/5.0 (compatible; LinkRetBot/1.0; +https://linkret.local)";
     private static final Set<String> ALLOWED_TAGS = Set.of("ML", "DSA", "PM", "Design", "Career", "General");
     private static final Pattern JSON_OBJECT = Pattern.compile("\\{.*\\}", Pattern.DOTALL);
+    private static final Pattern MODEL_NAME = Pattern.compile("[A-Za-z0-9._-]+");
+    private static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{6,20}");
+    private static final String DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 
     private final LinkRepository linkRepository;
+    private final LinkEnrichmentWriter enrichmentWriter;
     private final ObjectMapper objectMapper;
 
     @Value("${linkret.gemini.api-key:}")
     private String geminiApiKey;
+
+    @Value("${linkret.gemini.model:" + DEFAULT_GEMINI_MODEL + "}")
+    private String geminiModel;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
@@ -50,16 +59,20 @@ public class EnrichmentService {
             .build();
 
     @Async("enrichmentExecutor")
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void enrichLinkAsync(UUID linkId) {
         if (linkId == null) {
             return;
         }
-        // The calling transaction may not have committed yet. Retry briefly before giving up.
+        // The async worker is fired after commit, but retry briefly in case of clock/scheduling races.
         Optional<Link> optionalLink = Optional.empty();
         for (int attempt = 0; attempt < 3 && optionalLink.isEmpty(); attempt++) {
             if (attempt > 0) {
-                try { Thread.sleep(200L * attempt); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return; }
+                try {
+                    Thread.sleep(100L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
             }
             optionalLink = linkRepository.findById(linkId);
         }
@@ -68,58 +81,35 @@ public class EnrichmentService {
             return;
         }
 
-        Link link = optionalLink.get();
+        Link snapshot = optionalLink.get();
+        String url = snapshot.getUrl();
+        String platform = snapshot.getPlatform();
+        String existingTopic = snapshot.getTopicTag();
+        String existingTitle = snapshot.getTitle();
+
         try {
-            ScrapedMetadata metadata = scrapeMetadata(link.getUrl());
-            if (metadata.title() != null && !metadata.title().isBlank()) {
-                link.setTitle(trimTo(metadata.title(), 500));
-            }
-            if (metadata.thumbnailUrl() != null && !metadata.thumbnailUrl().isBlank()) {
-                link.setThumbnailUrl(metadata.thumbnailUrl());
-            }
-
-            // Respect a user-chosen category: only override if the current tag is the default "General".
-            // A specific tag (ML, DSA, PM, Design, Career, or any custom value) is kept as-is.
-            boolean userChoseTopic = link.getTopicTag() != null
-                    && !link.getTopicTag().isBlank()
-                    && !link.getTopicTag().equalsIgnoreCase("General");
-            Classification classification = classify(link.getUrl(), link.getTitle(), link.getPlatform());
-            if (!userChoseTopic && classification.topicTag() != null && !classification.topicTag().isBlank()) {
-                link.setTopicTag(classification.topicTag());
-            }
-            if (classification.estDurationMins() != null && classification.estDurationMins() >= 0) {
-                link.setEstDurationMins(classification.estDurationMins());
-            }
-            // Ensure topicTag is never left blank (e.g. user didn't choose and classifier returned nothing).
-            if (link.getTopicTag() == null || link.getTopicTag().isBlank()) {
-                link.setTopicTag("General");
-            }
-
-            linkRepository.save(link);
+            ScrapedMetadata metadata = scrapeMetadata(url);
+            String bestTitle = firstNonBlank(metadata.title(), existingTitle);
+            Classification classification = classify(url, bestTitle, platform);
+            enrichmentWriter.apply(
+                    linkId,
+                    trimTo(metadata.title(), 500),
+                    metadata.thumbnailUrl(),
+                    classification.topicTag(),
+                    classification.estDurationMins()
+            );
             log.info("Enriched link id={} platform={} topicTag={} estDurationMins={} titlePresent={}",
-                    link.getId(),
-                    link.getPlatform(),
-                    link.getTopicTag(),
-                    link.getEstDurationMins(),
-                    link.getTitle() != null && !link.getTitle().isBlank());
+                    linkId,
+                    platform,
+                    classification.topicTag(),
+                    classification.estDurationMins(),
+                    metadata.title() != null && !metadata.title().isBlank());
         } catch (Exception ex) {
             // Never let enrichment failures impact capture or crash the executor thread.
             log.warn("Enrichment failed for link id={}: {}", linkId, ex.toString());
             try {
-                Classification fallback = heuristicClassification(link.getUrl(), link.getTitle(), link.getPlatform());
-                boolean userChoseTopic = link.getTopicTag() != null
-                        && !link.getTopicTag().isBlank()
-                        && !link.getTopicTag().equalsIgnoreCase("General");
-                if (!userChoseTopic) {
-                    link.setTopicTag(fallback.topicTag());
-                }
-                if (link.getEstDurationMins() == null) {
-                    link.setEstDurationMins(fallback.estDurationMins());
-                }
-                if (link.getTopicTag() == null || link.getTopicTag().isBlank()) {
-                    link.setTopicTag("General");
-                }
-                linkRepository.save(link);
+                Classification fallback = heuristicClassification(url, firstNonBlank(existingTitle, null), platform);
+                enrichmentWriter.apply(linkId, null, null, fallback.topicTag(), fallback.estDurationMins());
             } catch (Exception saveEx) {
                 log.warn("Enrichment fallback save failed for link id={}: {}", linkId, saveEx.toString());
             }
@@ -130,10 +120,16 @@ public class EnrichmentService {
         if (url == null || url.isBlank()) {
             return new ScrapedMetadata(null, null);
         }
+        String youtubeThumb = youtubeThumbnail(url);
+        if (!isSafeRemoteUrl(url)) {
+            log.info("Metadata scrape skipped for non-public url={}", url);
+            return new ScrapedMetadata(null, youtubeThumb);
+        }
         try {
             Document doc = Jsoup.connect(url)
                     .userAgent(USER_AGENT)
                     .timeout((int) SCRAPE_TIMEOUT.toMillis())
+                    .maxBodySize(512 * 1024)
                     .followRedirects(true)
                     .ignoreHttpErrors(true)
                     .get();
@@ -144,22 +140,157 @@ public class EnrichmentService {
                     doc.title()
             );
 
-            String thumbnail = firstNonBlank(
-                    metaContent(doc, "meta[property=og:image]"),
-                    metaContent(doc, "meta[property=og:image:url]"),
-                    metaContent(doc, "meta[name=twitter:image]"),
-                    metaContent(doc, "link[rel=icon]")
+            // Only real preview images are useful as cards. Avoid favicons (especially data: icons).
+            String thumbnail = resolveThumbnailUrl(
+                    firstNonBlank(
+                            metaContent(doc, "meta[property=og:image]"),
+                            metaContent(doc, "meta[property=og:image:url]"),
+                            metaContent(doc, "meta[property=og:image:secure_url]"),
+                            metaContent(doc, "meta[name=twitter:image]")
+                    ),
+                    doc.baseUri(),
+                    url
             );
+            if (thumbnail == null) {
+                thumbnail = youtubeThumb;
+            }
 
-            return new ScrapedMetadata(normalizeBlank(title), normalizeBlank(thumbnail));
+            return new ScrapedMetadata(normalizeBlank(title), thumbnail);
         } catch (IOException ex) {
             // Common for Instagram/YouTube or blocked sites; this is expected.
             log.info("Metadata scrape skipped for url={}: {}", url, ex.toString());
-            return new ScrapedMetadata(null, null);
+            return new ScrapedMetadata(null, youtubeThumb);
         } catch (RuntimeException ex) {
             log.info("Metadata scrape skipped for url={}: {}", url, ex.toString());
-            return new ScrapedMetadata(null, null);
+            return new ScrapedMetadata(null, youtubeThumb);
         }
+    }
+
+    private boolean isSafeRemoteUrl(String url) {
+        try {
+            URI uri = new URI(url);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null || host.isBlank()) {
+                return false;
+            }
+            if (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https")) {
+                return false;
+            }
+            String lowerHost = host.toLowerCase(Locale.ROOT);
+            if (lowerHost.equals("localhost")
+                    || lowerHost.endsWith(".localhost")
+                    || lowerHost.endsWith(".local")
+                    || lowerHost.endsWith(".internal")) {
+                return false;
+            }
+            InetAddress[] addresses = InetAddress.getAllByName(host);
+            if (addresses.length == 0) {
+                return false;
+            }
+            for (InetAddress address : addresses) {
+                if (isNonPublicAddress(address)) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (URISyntaxException | UnknownHostException ex) {
+            return false;
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
+    private boolean isNonPublicAddress(InetAddress address) {
+        if (address.isAnyLocalAddress()
+                || address.isLoopbackAddress()
+                || address.isLinkLocalAddress()
+                || address.isSiteLocalAddress()
+                || address.isMulticastAddress()) {
+            return true;
+        }
+        byte[] raw = address.getAddress();
+        if (raw.length == 4) {
+            int first = raw[0] & 0xff;
+            int second = raw[1] & 0xff;
+            // 0.0.0.0/8 and carrier-grade NAT 100.64.0.0/10
+            if (first == 0) return true;
+            if (first == 100 && second >= 64 && second <= 127) return true;
+        } else if (raw.length == 16) {
+            int first = raw[0] & 0xff;
+            // IPv6 unique local addresses fc00::/7
+            if ((first & 0xfe) == 0xfc) return true;
+        }
+        return false;
+    }
+
+    private String resolveThumbnailUrl(String raw, String baseUri, String pageUrl) {
+        String candidate = normalizeBlank(raw);
+        if (candidate == null) {
+            return null;
+        }
+        String lower = candidate.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("data:") || lower.startsWith("blob:") || lower.startsWith("javascript:")) {
+            return null;
+        }
+        try {
+            String base = (baseUri != null && !baseUri.isBlank()) ? baseUri : pageUrl;
+            URI resolved = new URI(base).resolve(candidate.replace(" ", "%20"));
+            String scheme = resolved.getScheme();
+            if (scheme == null || (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https"))) {
+                return null;
+            }
+            if (resolved.getHost() == null || resolved.getHost().isBlank()) {
+                return null;
+            }
+            String out = resolved.toString();
+            return out.length() <= 2048 ? out : null;
+        } catch (URISyntaxException | IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private String youtubeThumbnail(String url) {
+        try {
+            URI uri = new URI(url);
+            String host = uri.getHost();
+            if (host == null) {
+                return null;
+            }
+            String h = host.toLowerCase(Locale.ROOT);
+            String id = null;
+            if (h.equals("youtu.be") || h.endsWith(".youtu.be")) {
+                id = firstPathSegment(uri.getPath());
+            } else if (h.equals("youtube.com") || h.endsWith(".youtube.com")) {
+                String path = uri.getPath() == null ? "" : uri.getPath();
+                String[] segments = path.split("/");
+                if (path.startsWith("/shorts/") || path.startsWith("/embed/") || path.startsWith("/live/")) {
+                    id = segments.length > 2 ? segments[2] : null;
+                } else if (uri.getQuery() != null) {
+                    for (String pair : uri.getQuery().split("&")) {
+                        if (pair.startsWith("v=")) {
+                            id = pair.substring(2);
+                            break;
+                        }
+                    }
+                }
+            }
+            if (id != null && YOUTUBE_ID.matcher(id).matches()) {
+                return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+            }
+        } catch (URISyntaxException | RuntimeException ex) {
+            return null;
+        }
+        return null;
+    }
+
+    private String firstPathSegment(String path) {
+        if (path == null || path.isBlank() || path.equals("/")) {
+            return null;
+        }
+        String cleaned = path.startsWith("/") ? path.substring(1) : path;
+        int slash = cleaned.indexOf('/');
+        return slash >= 0 ? cleaned.substring(0, slash) : cleaned;
     }
 
     private String metaContent(Document doc, String cssQuery) {
@@ -194,19 +325,27 @@ public class EnrichmentService {
                 + "Platform: " + (platform == null ? "web" : platform) + "\n"
                 + "Title: " + safeTitle;
 
-        String requestBody = objectMapper.writeValueAsString(objectMapper.createObjectNode()
-                .set("contents", objectMapper.createArrayNode()
-                        .add(objectMapper.createObjectNode()
-                                .set("parts", objectMapper.createArrayNode()
-                                        .add(objectMapper.createObjectNode().put("text", prompt))))));
+        ObjectNode requestJson = objectMapper.createObjectNode();
+        requestJson.set("contents", objectMapper.createArrayNode()
+                .add(objectMapper.createObjectNode()
+                        .set("parts", objectMapper.createArrayNode()
+                                .add(objectMapper.createObjectNode().put("text", prompt)))));
+        ObjectNode generationConfig = requestJson.putObject("generationConfig");
+        generationConfig.put("temperature", 0);
+        generationConfig.put("responseMimeType", "application/json");
+        String requestBody = objectMapper.writeValueAsString(requestJson);
 
-        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
-                + geminiApiKey.trim();
+        String model = (geminiModel == null || geminiModel.isBlank()) ? DEFAULT_GEMINI_MODEL : geminiModel.trim();
+        if (!MODEL_NAME.matcher(model).matches()) {
+            model = DEFAULT_GEMINI_MODEL;
+        }
+        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(endpoint))
                 .timeout(GEMINI_TIMEOUT)
                 .header("Content-Type", "application/json")
+                .header("x-goog-api-key", geminiApiKey.trim())
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                 .build();
 

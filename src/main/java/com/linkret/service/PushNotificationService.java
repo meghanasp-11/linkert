@@ -179,7 +179,8 @@ public class PushNotificationService {
 
     private String buildVapidJwt(String endpoint, String publicKeyB64, String privateKeyB64) throws Exception {
         URI uri = URI.create(endpoint);
-        String audience = uri.getScheme() + "://" + uri.getHost();
+        String audience = uri.getScheme() + "://" + uri.getHost()
+                + (uri.getPort() > 0 ? ":" + uri.getPort() : "");
         long exp = (System.currentTimeMillis() / 1000L) + 12 * 60 * 60;
 
         String headerJson = "{\"typ\":\"JWT\",\"alg\":\"ES256\"}";

@@ -2,42 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-  <!-- ================================================================
-       SEO: Primary meta
-  ================================================================ -->
-  <title>LinkRet &mdash; Save Links, Get Smart Reminders</title>
-  <meta name="description" content="LinkRet is your personal reading library. Save any link in one click, set smart reminders, and get nudged to read when it matters. Zero noise, every link right on time." />
-  <meta name="keywords" content="link saver, read later, bookmark manager, smart reminders, reading list, link organizer, save links" />
+  <title>LinkRet — Save it. Remember it.</title>
+  <meta name="description" content="LinkRet is your personal reading library with smart reminders. Save links from YouTube, Instagram, and the open web, choose when they matter, and get a quiet nudge — zero notification fatigue." />
+  <meta name="keywords" content="save links, read later, bookmark manager, smart reminders, reading library, link organizer, PWA, Chrome extension" />
   <meta name="author" content="LinkRet" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="/" />
 
-  <!-- ================================================================
-       SEO: Open Graph (Facebook, LinkedIn, WhatsApp previews)
-  ================================================================ -->
-  <meta property="og:type"        content="website" />
-  <meta property="og:url"         content="/" />
-  <meta property="og:title"       content="LinkRet &mdash; Save Links, Get Smart Reminders" />
-  <meta property="og:description" content="Your personal reading library. Save any link, set smart reminders, and get nudged to read when it matters. Zero noise, every link right on time." />
-  <meta property="og:site_name"   content="LinkRet" />
-  <meta property="og:image"       content="/og-image.png" />
-  <meta property="og:image:width"  content="1200" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="/" />
+  <meta property="og:title" content="LinkRet — Save it. Remember it." />
+  <meta property="og:description" content="Your reading library with smart reminders. Save any link, choose when it matters, and get a quiet nudge." />
+  <meta property="og:site_name" content="LinkRet" />
+  <meta property="og:image" content="/og-image.png" />
+  <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt"   content="LinkRet &mdash; Save it. Remember it." />
+  <meta property="og:image:alt" content="LinkRet — Save it. Remember it." />
 
-  <!-- ================================================================
-       SEO: Twitter / X Card
-  ================================================================ -->
-  <meta name="twitter:card"        content="summary_large_image" />
-  <meta name="twitter:title"       content="LinkRet &mdash; Save Links, Get Smart Reminders" />
-  <meta name="twitter:description" content="Save any link, set a smart reminder, never lose an article again." />
-  <meta name="twitter:image"       content="/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LinkRet — Save it. Remember it." />
+  <meta name="twitter:description" content="Save any link, set a smart reminder, and actually come back to it." />
+  <meta name="twitter:image" content="/og-image.png" />
 
-  <!-- ================================================================
-       SEO: Structured Data (JSON-LD)
-  ================================================================ -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -50,341 +38,537 @@
     "featureList": [
       "Save any URL in one click",
       "Smart timed reminders",
-      "Category organisation",
-      "Daily digest emails",
-      "In-app notification alerts"
+      "Duration and mood matching",
+      "Digest bundling to prevent notification fatigue",
+      "Category organisation and search",
+      "Installable PWA with Web Push and Chrome extension"
     ]
   }
   </script>
 
-  <!-- ================================================================
-       PWA + Branding
-  ================================================================ -->
-  <meta name="theme-color" content="#800020" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="LinkRet" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23800020'/%3E%3Ctext y='.85em' x='50' text-anchor='middle' font-size='58' font-family='system-ui' font-weight='700' fill='%23fff'%3ELR%3C/text%3E%3C/svg%3E" />
-
-  <!-- ================================================================
-       Fonts
-  ================================================================ -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
-
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <!-- ==================================================================
-       Top Navigation
-  ================================================================== -->
-  <nav class="nav" role="navigation" aria-label="Main navigation">
+  <!-- Top navigation -->
+  <header class="nav" id="siteNav">
     <div class="nav-inner">
-      <a href="/" class="nav-brand" aria-label="LinkRet &mdash; go to home">
-        <span class="nav-logo" aria-hidden="true">LR</span>
+      <a href="#top" class="nav-brand" aria-label="LinkRet — back to top">
+        <img class="nav-logo-img" src="/icons/icon-192.png" width="28" height="28" alt="" />
         <span class="nav-wordmark">LinkRet</span>
       </a>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#library">Library</a>
+        <a href="#faq">FAQ</a>
+      </nav>
       <div class="nav-actions">
-        <button id="testAlertBtn" class="nav-pill" title="Preview what a reminder looks like">Test Alert</button>
-        <button id="settingsBtn"  class="nav-pill" title="Configure digest schedule and timezone">Settings</button>
-        <button id="fab"          class="nav-cta"  aria-label="Save a new link">+ Save Link</button>
+        <button id="settingsBtn" class="nav-pill" type="button" aria-label="Open settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.95 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.95a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.06 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.62.84 1.03 1.5 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+        <button id="fab" class="btn btn-primary btn-sm" type="button" aria-label="Save a new link">
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          Save Link
+        </button>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <main class="page" id="main-content">
+  <main id="main-content">
+    <span id="top" class="anchor-offset" aria-hidden="true"></span>
 
-    <!-- ==================================================================
-         Hero
-    ================================================================== -->
-    <section class="hero-strip" aria-labelledby="hero-heading">
-
-      <!-- Dot-grid texture -->
-      <div class="hero-grid" aria-hidden="true"></div>
-
-      <!-- Ambient colour blobs -->
-      <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
-      <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
-      <div class="hero-orb hero-orb-3" aria-hidden="true"></div>
-
-      <!-- Decorative floating cards (hidden from screen readers) -->
-      <div class="hero-cards" aria-hidden="true">
-
-        <div class="hero-deco-card hero-deco-card-1">
-          <div class="hdc-favicon">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <div class="hdc-text">
-            <span class="hdc-title">Design Systems 2025</span>
-            <span class="hdc-domain">figma.com</span>
-          </div>
-          <span class="hdc-badge">Design</span>
-        </div>
-
-        <div class="hero-deco-card hero-deco-card-2">
-          <div class="hdc-favicon hdc-favicon--red">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M22.54 6.42a2.78 2.78 0 00-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 001.46 6.42C1 8.14 1 11.75 1 11.75s0 3.61.46 5.33a2.78 2.78 0 001.95 1.96C5.12 19.5 12 19.5 12 19.5s6.88 0 8.59-.46a2.78 2.78 0 001.95-1.96C23 15.36 23 11.75 23 11.75s0-3.61-.46-5.33z" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M9.75 15.02l5.75-3.27-5.75-3.27v6.54z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <div class="hdc-text">
-            <span class="hdc-title">Build with AI &mdash; Full Course</span>
-            <span class="hdc-domain">youtube.com</span>
-          </div>
-          <span class="hdc-badge hdc-badge--blue">30 min</span>
-        </div>
-
-        <div class="hero-deco-card hero-deco-card-3">
-          <div class="hdc-favicon hdc-favicon--green">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M12 8v4l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="hdc-text">
-            <span class="hdc-title">Reminder: React Patterns</span>
-            <span class="hdc-domain">saved &middot; due in 2h</span>
-          </div>
-          <span class="hdc-badge hdc-badge--neon">&#9203; Due</span>
-        </div>
-
-      </div><!-- /hero-cards -->
-
-      <!-- Main hero copy -->
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-heading">
       <div class="hero-inner">
-        <p class="hero-eyebrow">Your personal reading library</p>
-        <h1 class="hero-headline" id="hero-heading">Save&nbsp;it.<br class="hero-br"> Remember&nbsp;it.</h1>
-        <p class="hero-sub">Save any link in one click. Set a smart reminder. Get nudged when you&rsquo;re actually ready to read &mdash; zero noise, every link right on time.</p>
-        <div class="hero-actions">
-          <button id="heroSaveBtn" class="hero-cta">
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            Save your first link
-          </button>
-          <div class="hero-stats" aria-label="Your library stats">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">Your personal reading library</p>
+          <h1 class="hero-headline" id="hero-heading">Save it.<br />Remember it.</h1>
+          <p class="hero-sub">Every link worth your time, in one calm library. Drop in an article, video, or reel — LinkRet fetches the details and nudges you when you&rsquo;re actually ready to read.</p>
+          <div class="hero-actions">
+            <button id="heroSaveBtn" class="btn btn-primary btn-lg" type="button">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+              Save your first link
+            </button>
+            <a class="btn btn-ghost btn-lg" href="#how-it-works">See how it works</a>
+          </div>
+          <dl class="hero-stats" aria-label="Your library at a glance">
             <div class="hero-stat">
-              <span class="hero-stat-num" id="heroStatCount" aria-live="polite">0</span>
-              <span class="hero-stat-label">links saved</span>
+              <dd class="hero-stat-num" id="heroStatCount" aria-live="polite">0</dd>
+              <dt class="hero-stat-label">links saved</dt>
             </div>
-            <div class="hero-stat-divider" aria-hidden="true"></div>
             <div class="hero-stat">
-              <span class="hero-stat-num">&infin;</span>
-              <span class="hero-stat-label">less tab chaos</span>
+              <dd class="hero-stat-num" id="heroStatReminders" aria-live="polite">0</dd>
+              <dt class="hero-stat-label">reminders set</dt>
+            </div>
+            <div class="hero-stat">
+              <dd class="hero-stat-num">&infin;</dd>
+              <dt class="hero-stat-label">less tab chaos</dt>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-visual reveal" aria-hidden="true">
+          <div class="device-window">
+            <div class="device-bar">
+              <span class="device-dot"></span><span class="device-dot"></span><span class="device-dot"></span>
+              <span class="device-url">linkret.app/library</span>
+            </div>
+            <div class="device-body">
+              <div class="device-head">
+                <div>
+                  <span class="device-eyebrow">Saved links</span>
+                  <span class="device-title">Your library</span>
+                </div>
+                <span class="device-pill">+ Add</span>
+              </div>
+              <div class="device-card">
+                <div class="device-thumb device-thumb--blue">Design</div>
+                <div class="device-card-text">
+                  <strong>Design systems that scale</strong>
+                  <span>figma.com &middot; Design &middot; 5 min</span>
+                </div>
+                <span class="device-badge">Tonight</span>
+              </div>
+              <div class="device-card">
+                <div class="device-thumb device-thumb--berry">ML</div>
+                <div class="device-card-text">
+                  <strong>Build with AI — full course</strong>
+                  <span>youtube.com &middot; ML &middot; 30 min</span>
+                </div>
+                <span class="device-badge device-badge--muted">Digest</span>
+              </div>
+              <div class="device-card">
+                <div class="device-thumb device-thumb--ink">DSA</div>
+                <div class="device-card-text">
+                  <strong>System design interview prep</strong>
+                  <span>instagram.com &middot; DSA &middot; 2 min</span>
+                </div>
+                <span class="device-badge device-badge--muted">Weekend</span>
+              </div>
+            </div>
+          </div>
+          <div class="device-toast">
+            <span class="device-toast-dot"></span>
+            <div>
+              <strong>Time to revisit</strong>
+              <span>Design systems that scale &middot; 5 min</span>
             </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- Scroll cue chevron -->
-      <div class="hero-scroll-cue" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
-          <path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+    <!-- Feature strip -->
+    <section class="strip" aria-label="LinkRet highlights">
+      <div class="strip-inner">
+        <span><strong>One-click capture</strong> from web, YouTube &amp; Instagram</span>
+        <span><strong>Smart timed alerts</strong> that respect your schedule</span>
+        <span><strong>Digest bundling</strong> for zero notification fatigue</span>
+        <span><strong>Installable PWA</strong> with Web Push &amp; offline shell</span>
       </div>
+    </section>
 
-    </section><!-- /hero-strip -->
-
-    <!-- ==================================================================
-         Feature strip
-    ================================================================== -->
-    <section class="feature-strip" aria-label="Key features">
-      <div class="feature-inner">
-
-        <div class="feature-item">
-          <div class="feature-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M17 21v-8H7v8M7 3v5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <div class="feature-text">
-            <span class="feature-name">One-click save</span>
-            <span class="feature-desc">Paste any URL and it&rsquo;s in your library instantly &mdash; title, thumbnail, and reading time included.</span>
-          </div>
+    <!-- Features bento -->
+    <section class="section" id="features" aria-labelledby="features-heading">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow">Features</p>
+          <h2 class="section-title" id="features-heading">Everything you save,<br class="title-br" /> right on time.</h2>
+          <p class="section-sub">LinkRet replaces the digital graveyard of forgotten bookmarks with an active library that knows when to nudge you — and when to stay quiet.</p>
         </div>
 
-        <div class="feature-divider" aria-hidden="true"></div>
+        <div class="bento">
+          <article class="bento-card bento-card--wide bento-card--light reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Frictionless capture</h3>
+            <p>Paste a URL or share straight from your phone&rsquo;s share sheet. LinkRet saves it in a blink and enriches it in the background — title, thumbnail, topic, and an estimated reading or watch time.</p>
+            <div class="bento-share-demo" aria-hidden="true">
+              <span class="share-app">Article</span>
+              <span class="share-arrow">&rarr;</span>
+              <span class="share-app share-app--active"><img src="/icons/icon-192.png" width="18" height="18" alt="" /> LinkRet</span>
+              <span class="share-caption">Saved &middot; 5 min</span>
+            </div>
+            <button class="bento-link js-open-add" type="button">Save a link now <span aria-hidden="true">&rsaquo;</span></button>
+          </article>
 
-        <div class="feature-item">
-          <div class="feature-icon feature-icon--blue" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M12 7v5l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <div class="feature-text">
-            <span class="feature-name">Smart reminders</span>
-            <span class="feature-desc">Set a timer &mdash; 30 min, tomorrow, or a custom date &mdash; and get an in-app nudge exactly when you need it.</span>
-          </div>
+          <article class="bento-card bento-card--dark reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Smart timed alerts</h3>
+            <p>Pick tonight at 8, this weekend, tomorrow morning, or an exact date. A 30-second scheduler checks what&rsquo;s due and delivers one clear reminder.</p>
+            <ul class="bento-list">
+              <li>Tonight, weekend &amp; custom times</li>
+              <li>Snooze 5 minutes from the alert card</li>
+              <li>Reschedules fire again automatically</li>
+            </ul>
+          </article>
+
+          <article class="bento-card bento-card--berry reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="18" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <h3>Digest bundling</h3>
+            <p>No pings all day. Links marked <em>Digest</em> wait patiently and arrive together in one tidy notification on your schedule.</p>
+            <p class="bento-dynamic" id="digestSummary">Your digest schedule loads here.</p>
+            <button class="bento-link bento-link--light js-open-settings" type="button">Change digest schedule <span aria-hidden="true">&rsaquo;</span></button>
+          </article>
+
+          <article class="bento-card bento-card--light reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <h3>Mood matching</h3>
+            <p>Tell LinkRet how much time you have and it surfaces only links that fit &mdash; a 2-minute reel or a 30-minute deep dive.</p>
+            <button class="bento-link js-mood-shortcut" data-max-mins="5" type="button">Try &ldquo;I have 5 minutes&rdquo; <span aria-hidden="true">&rsaquo;</span></button>
+          </article>
+
+          <article class="bento-card bento-card--light reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><path d="M14 17.5h7M17.5 14v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Organised &amp; searchable</h3>
+            <p>Categories, instant search, smart sorting and inline editing. Keep your library tidy without breaking focus.</p>
+            <button class="bento-link js-scroll-to" data-target="library" type="button">Open your library <span aria-hidden="true">&rsaquo;</span></button>
+          </article>
+
+          <article class="bento-card bento-card--wide bento-card--light reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9 7h6M9 10.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Take it everywhere</h3>
+            <p>Install LinkRet as an app on your phone or desktop, share links to it from any app, and get Web Push alerts. On Chrome, the companion extension saves the page you&rsquo;re on in one click.</p>
+            <div class="bento-actions">
+              <button class="btn btn-secondary btn-sm" id="installAppBtn" type="button">Install app</button>
+              <a class="btn btn-ghost btn-sm" href="#faq">Install help</a>
+            </div>
+          </article>
         </div>
-
-        <div class="feature-divider" aria-hidden="true"></div>
-
-        <div class="feature-item">
-          <div class="feature-icon feature-icon--neon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <path d="M4 6h16M4 10h16M4 14h10M4 18h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="feature-text">
-            <span class="feature-name">Categories &amp; digest</span>
-            <span class="feature-desc">Organise by topic and receive a daily digest of everything worth re-reading &mdash; on your schedule.</span>
-          </div>
-        </div>
-
       </div>
-    </section><!-- /feature-strip -->
+    </section>
 
-    <!-- ==================================================================
-         Category shelf
-    ================================================================== -->
-    <section class="shelf-section" aria-label="Link categories">
-      <div class="shelf-inner">
+    <!-- How it works (dark showcase) -->
+    <section class="showcase" id="how-it-works" aria-labelledby="how-heading">
+      <div class="section-inner">
+        <div class="section-head section-head--center reveal">
+          <p class="eyebrow eyebrow--light">How it works</p>
+          <h2 class="section-title section-title--light" id="how-heading">Three small steps.<br class="title-br" /> Zero tab chaos.</h2>
+          <p class="section-sub section-sub--light">Capture takes a second. Enrichment, scheduling and delivery happen quietly in the background.</p>
+        </div>
 
-        <div class="shelf-head">
+        <div class="steps-grid">
+          <article class="step-card reveal">
+            <span class="step-num">01</span>
+            <h3>Save anything</h3>
+            <p>Paste a link, use the share sheet, or hit the Chrome extension. LinkRet records it instantly and fetches the title, preview image, topic and duration asynchronously.</p>
+            <button class="step-link js-open-add" type="button">Save a link <span aria-hidden="true">&rsaquo;</span></button>
+          </article>
+
+          <article class="step-card reveal">
+            <span class="step-num">02</span>
+            <h3>Choose when</h3>
+            <p>Set a one-off reminder for tonight, this weekend or an exact time. Or pick <em>Digest</em> to bundle several links into one scheduled notification.</p>
+            <button class="step-link js-open-settings" type="button">Set your digest <span aria-hidden="true">&rsaquo;</span></button>
+          </article>
+
+          <article class="step-card reveal">
+            <span class="step-num">03</span>
+            <h3>Get nudged</h3>
+            <p>When a reminder is due, LinkRet shows a quiet in-app card with a chime, sends a Web Push if you enabled alerts, and lets you snooze in one tap.</p>
+            <button id="testAlertBtn" class="btn btn-light btn-sm" type="button">Preview an alert</button>
+          </article>
+        </div>
+
+        <div class="showcase-metrics reveal">
+          <div class="metric">
+            <strong>One</strong>
+            <span>digest notification per scheduled day</span>
+          </div>
+          <div class="metric">
+            <strong>Zero</strong>
+            <span>repeat nods for a reminder you already saw</span>
+          </div>
+          <div class="metric">
+            <strong>Snooze</strong>
+            <span>from the alert card &mdash; reschedules and fires again</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolkit / everywhere -->
+    <section class="section toolkit" id="toolkit" aria-labelledby="toolkit-heading">
+      <div class="section-inner toolkit-grid">
+        <div class="toolkit-copy reveal">
+          <p class="eyebrow">LinkRet everywhere</p>
+          <h2 class="section-title" id="toolkit-heading">Your library, on every screen.</h2>
+          <p class="section-sub section-sub--left">LinkRet is a Progressive Web App: install it from your browser, share links to it from any app, and receive Web Push alerts. On desktop, the Manifest V3 Chrome extension saves the active tab in one click.</p>
+          <div class="toolkit-actions">
+            <button class="btn btn-primary" id="toolkitPushBtn" type="button">Enable device alerts</button>
+            <button class="btn btn-ghost" id="toolkitSettingsBtn" type="button">Open settings</button>
+          </div>
+          <p class="toolkit-status" id="toolkitPushChip" aria-live="polite">Checking notification support…</p>
+        </div>
+        <div class="toolkit-cards reveal">
+          <article class="tool-card">
+            <div class="tool-card-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Installable PWA</h3>
+            <p>Add LinkRet to your home screen or desktop with the generated app icons, standalone window and offline app shell.</p>
+          </article>
+          <article class="tool-card">
+            <div class="tool-card-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 16V4M7 9l5-5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Share target</h3>
+            <p>Share a URL from YouTube, Instagram or any app straight into LinkRet. The save dialog opens pre-filled and ready to go.</p>
+          </article>
+          <article class="tool-card">
+            <div class="tool-card-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Web Push alerts</h3>
+            <p>Enable alerts once per device. Timed reminders and digests arrive even when the tab is closed.</p>
+          </article>
+          <article class="tool-card">
+            <div class="tool-card-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Chrome extension</h3>
+            <p>A lightweight MV3 popup saves the current tab to your local LinkRet server with one click.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Library -->
+    <section class="section library" id="library" aria-labelledby="library-heading">
+      <div class="section-inner">
+        <div class="section-head section-head--row reveal">
           <div>
-            <p class="eyebrow">Library</p>
-            <div class="shelf-meta-row">
-              <h2 class="shelf-title">Saved links</h2>
-              <span id="viewMeta" class="view-count" aria-live="polite"></span>
+            <p class="eyebrow">Your library</p>
+            <h2 class="section-title" id="library-heading">Saved links</h2>
+          </div>
+          <div class="shelf-meta-row">
+            <span id="viewMeta" class="view-count" aria-live="polite"></span>
+            <button id="refreshBtn" class="icon-action" type="button" aria-label="Refresh link list" title="Refresh">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M17 10A7 7 0 1 1 10 3a7 7 0 0 1 4.95 2.05L17 7V3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="library-panel reveal">
+          <div class="library-toolbar">
+            <label class="search-field" for="searchInput">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span class="sr-only">Search saved links</span>
+              <input id="searchInput" type="search" placeholder="Search titles, notes, links…" autocomplete="off" />
+            </label>
+            <label class="sort-field" for="sortSelect">
+              <span class="sr-only">Sort saved links</span>
+              <select id="sortSelect" class="field-input">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="shortest">Shortest first</option>
+                <option value="longest">Longest first</option>
+                <option value="reminder">Reminder soonest</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="categoryChips" class="chip-row" role="group" aria-label="Filter by category">
+            <button class="cat-chip active" data-category="__all__" type="button" aria-pressed="true">All</button>
+            <button class="cat-chip cat-add" id="addCategoryBtn" type="button" title="Create a new category" aria-label="Add a category">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              Category
+            </button>
+          </div>
+
+          <div id="newCategoryRow" class="new-cat-row hidden">
+            <input id="newCategoryInput" class="field-input" type="text" maxlength="40" placeholder="Category name, e.g. Design" aria-label="New category name" />
+            <button id="saveCategoryBtn" class="pill-btn pill-primary" type="button">Add</button>
+            <button id="cancelCategoryBtn" class="pill-btn pill-ghost" type="button">Cancel</button>
+          </div>
+
+          <div class="mood-row">
+            <span class="mood-label" id="moodLabel">I have time for</span>
+            <div id="moodChips" class="chip-row chip-row--compact" role="group" aria-labelledby="moodLabel">
+              <button class="cat-chip active" data-max-mins="all" type="button" aria-pressed="true">Anything</button>
+              <button class="cat-chip" data-max-mins="5" type="button" aria-pressed="false">&le; 5 min</button>
+              <button class="cat-chip" data-max-mins="15" type="button" aria-pressed="false">&le; 15 min</button>
+              <button class="cat-chip" data-max-mins="30" type="button" aria-pressed="false">&le; 30 min</button>
             </div>
           </div>
-          <button id="refreshBtn" class="icon-action" aria-label="Refresh link list" title="Refresh">
-            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M17 10A7 7 0 1 1 10 3a7 7 0 0 1 4.95 2.05L17 7V3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
+
+          <div class="list-head">
+            <h3 id="listTitle" class="list-title">All links</h3>
+            <p id="statusLine" class="status-line" aria-live="polite">Loading&hellip;</p>
+          </div>
         </div>
 
-        <div id="categoryChips" class="chip-row" role="tablist" aria-label="Filter by category">
-          <button class="cat-chip active" data-category="__all__" role="tab" aria-selected="true">All</button>
-          <button class="cat-chip cat-add" id="addCategoryBtn" type="button" title="Create a new category" aria-label="Add a category">
-            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-            </svg>
-            Category
-          </button>
-        </div>
-
-        <div id="newCategoryRow" class="new-cat-row hidden">
-          <input id="newCategoryInput" class="field-input" type="text" maxlength="40"
-            placeholder="Category name, e.g. Design" aria-label="New category name" />
-          <button id="saveCategoryBtn"   class="pill-btn pill-primary">Add</button>
-          <button id="cancelCategoryBtn" class="pill-btn pill-ghost">Cancel</button>
-        </div>
-
-      </div>
-    </section><!-- /shelf-section -->
-
-    <!-- ==================================================================
-         Link list
-    ================================================================== -->
-    <section class="links-section" aria-label="Saved links">
-      <div class="links-inner">
-
-        <div class="list-head">
-          <h2 id="listTitle" class="list-title">All links</h2>
-          <p id="statusLine" class="status-line">Loading&hellip;</p>
-        </div>
-
-        <div id="cards" class="cards-grid" role="list"></div>
+        <div id="cards" class="cards-grid" role="list" aria-label="Saved link cards"></div>
 
         <div id="emptyState" class="empty-state hidden" aria-live="polite">
           <div class="empty-illustration" aria-hidden="true">
-            <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <!-- Outer glow ring -->
-              <circle cx="64" cy="64" r="60" fill="rgba(128,0,32,0.045)" stroke="rgba(128,0,32,0.1)" stroke-width="1.5"/>
-              <!-- Book shadow -->
-              <ellipse cx="64" cy="102" rx="26" ry="5" fill="rgba(0,0,0,0.06)"/>
-              <!-- Book cover -->
-              <rect x="30" y="28" width="56" height="68" rx="6" fill="#fff" stroke="rgba(128,0,32,0.18)" stroke-width="1.5"/>
-              <!-- Book spine -->
-              <rect x="30" y="28" width="11" height="68" rx="4" fill="rgba(128,0,32,0.07)" stroke="rgba(128,0,32,0.14)" stroke-width="1"/>
-              <!-- Page lines -->
-              <line x1="49" y1="46" x2="74" y2="46" stroke="rgba(128,0,32,0.22)" stroke-width="1.6" stroke-linecap="round"/>
-              <line x1="49" y1="55" x2="78" y2="55" stroke="rgba(0,0,0,0.09)" stroke-width="1.5" stroke-linecap="round"/>
-              <line x1="49" y1="63" x2="76" y2="63" stroke="rgba(0,0,0,0.09)" stroke-width="1.5" stroke-linecap="round"/>
-              <line x1="49" y1="71" x2="68" y2="71" stroke="rgba(0,0,0,0.07)" stroke-width="1.5" stroke-linecap="round"/>
-              <line x1="49" y1="79" x2="72" y2="79" stroke="rgba(0,0,0,0.05)" stroke-width="1.5" stroke-linecap="round"/>
-              <!-- Ribbon bookmark -->
-              <path d="M72 28 L72 52 L78 46 L84 52 L84 28 Z" fill="rgba(128,0,32,0.72)" stroke="none"/>
-              <!-- Plus badge circle -->
-              <circle cx="88" cy="88" r="16" fill="#800020" stroke="#fff" stroke-width="2.5"/>
-              <path d="M88 81 v14 M81 88 h14" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+            <svg width="120" height="120" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="64" cy="64" r="58" fill="#f5f5f7" />
+              <rect x="32" y="28" width="56" height="68" rx="8" fill="#fff" stroke="#d2d2d7" stroke-width="1.5"/>
+              <rect x="32" y="28" width="12" height="68" rx="6" fill="#f5f5f7" stroke="#d2d2d7" stroke-width="1"/>
+              <line x1="52" y1="48" x2="76" y2="48" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"/>
+              <line x1="52" y1="58" x2="80" y2="58" stroke="#d2d2d7" stroke-width="2" stroke-linecap="round"/>
+              <line x1="52" y1="66" x2="74" y2="66" stroke="#d2d2d7" stroke-width="2" stroke-linecap="round"/>
+              <line x1="52" y1="74" x2="68" y2="74" stroke="#d2d2d7" stroke-width="2" stroke-linecap="round"/>
+              <path d="M74 28v22l6-5 6 5V28Z" fill="#8a1538"/>
+              <circle cx="90" cy="90" r="17" fill="#0071e3"/>
+              <path d="M90 83v14M83 90h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
             </svg>
           </div>
           <h3 class="empty-title">Your library is empty</h3>
-          <p class="empty-body">Hit <strong>+ Save Link</strong> to drop in your first article, video, or any URL worth remembering.</p>
+          <p class="empty-body">Save your first article, video, or any URL worth remembering.</p>
+          <button class="btn btn-primary js-open-add" type="button">Save a link</button>
         </div>
-
       </div>
-    </section><!-- /links-section -->
+    </section>
 
+    <!-- FAQ -->
+    <section class="section faq" id="faq" aria-labelledby="faq-heading">
+      <div class="section-inner faq-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow">FAQ</p>
+          <h2 class="section-title" id="faq-heading">Questions, answered.</h2>
+        </div>
+        <div class="faq-list reveal">
+          <details>
+            <summary>How do reminders work?</summary>
+            <p>Choose a quick timer, tonight, this weekend, or an exact date and time when saving a link. LinkRet checks due reminders every 30 seconds and delivers an in-app alert card with a chime. If you enable device alerts, it also sends a Web Push notification.</p>
+          </details>
+          <details>
+            <summary>What is Digest and how is it different?</summary>
+            <p>Links marked <strong>Digest</strong> do not have an individual reminder time. Instead, they wait and are bundled into a single digest notification on the days and time configured in Settings. Each link is included once, so you won&rsquo;t get repeated digests about the same item.</p>
+          </details>
+          <details>
+            <summary>How do I enable alerts on my device?</summary>
+            <p>Open <button class="inline-link js-open-settings" type="button">Settings</button> and choose <strong>Enable alerts on this device</strong>. Your browser will ask for notification permission. Web Push requires the server to be configured with VAPID keys; without them, in-app alerts still work while the app is open.</p>
+          </details>
+          <details>
+            <summary>Can I install LinkRet as an app?</summary>
+            <p>Yes. In Chrome, Edge, or Android Chrome, choose <em>Install app</em> from the browser menu or the button in the features section. On iPhone or iPad, open the Share menu in Safari and select <em>Add to Home Screen</em>. LinkRet then launches in its own standalone window and can receive shared links.</p>
+          </details>
+          <details>
+            <summary>Which sites are supported?</summary>
+            <p>Any public <code>http</code> or <code>https</code> link. YouTube and Instagram are detected automatically as platforms, and pages with Open Graph metadata show a real preview image. Sites that block scraping simply keep their URL and receive a sensible heuristic topic and duration.</p>
+          </details>
+          <details>
+            <summary>Where is my data stored?</summary>
+            <p>Links and settings are stored in the LinkRet backend database (PostgreSQL or local H2 in development). On-device state such as custom categories, dismissed alert markers, and the service worker cache stays in your browser.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="cta-band" aria-labelledby="cta-heading">
+      <div class="cta-inner reveal">
+        <h2 id="cta-heading">Start remembering what matters.</h2>
+        <p>One calm place for every link — and a gentle nudge at exactly the right moment.</p>
+        <div class="cta-actions">
+          <button class="btn btn-light btn-lg js-open-add" type="button">Save a link</button>
+          <button class="btn btn-outline-light btn-lg" id="ctaSettingsBtn" type="button">Tune your digest</button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- ==================================================================
-       Footer
-  ================================================================== -->
+  <!-- Footer -->
   <footer class="page-footer" role="contentinfo">
     <div class="page-footer-inner">
       <div class="footer-brand">
-        <div class="footer-logo" aria-hidden="true">LR</div>
-        <span class="footer-name">LinkRet</span>
+        <a href="#top" class="footer-brand-link" aria-label="LinkRet — back to top">
+          <img src="/icons/icon-192.png" width="28" height="28" alt="" />
+          <span>LinkRet</span>
+        </a>
+        <p>Save it. Remember it.<br />Every link, right on time.</p>
       </div>
       <nav class="footer-links" aria-label="Footer navigation">
-        <button id="footerSaveBtn" class="footer-link-btn">Save a link</button>
-        <span class="footer-sep" aria-hidden="true">&middot;</span>
-        <button id="footerSettingsBtn" class="footer-link-btn">Settings</button>
+        <div class="footer-col">
+          <span class="footer-col-title">Explore</span>
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#library">Library</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <div class="footer-col">
+          <span class="footer-col-title">Actions</span>
+          <button id="footerSaveBtn" class="footer-link-btn" type="button">Save a link</button>
+          <button id="footerSettingsBtn" class="footer-link-btn" type="button">Settings</button>
+        </div>
       </nav>
-      <span class="footer-copy">Save it. Remember it. Every link, right on time.</span>
+    </div>
+    <div class="page-footer-base">
+      <span>&copy; 2026 LinkRet. Built for focused reading.</span>
+      <span>Works offline as an installable PWA.</span>
     </div>
   </footer>
 
-  <!-- ==================================================================
-       Add Modal
-  ================================================================== -->
+  <!-- Add modal -->
   <div id="addModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
     <div class="modal-scrim" data-close="addModal"></div>
-    <div class="modal-sheet">
+    <div class="modal-sheet" role="document">
       <div class="modal-handle" aria-hidden="true"></div>
       <div class="modal-header">
         <div>
           <p class="eyebrow">Quick add</p>
-          <h3 id="addModalTitle" class="modal-title">Save a link</h3>
+          <h2 id="addModalTitle" class="modal-title">Save a link</h2>
         </div>
-        <button class="close-btn" data-close="addModal" aria-label="Close save dialog">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
+        <button class="close-btn" type="button" data-close="addModal" aria-label="Close save dialog">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
 
       <form id="addForm" class="form-stack" novalidate>
         <label class="form-field">
           <span class="field-label">URL <span class="req" aria-label="required">*</span></span>
-          <input id="urlInput" class="field-input" type="url" name="url"
-            placeholder="https://&hellip;" autocomplete="url" required />
+          <input id="urlInput" class="field-input" type="url" name="url" placeholder="https://…" autocomplete="url" required />
         </label>
 
         <label class="form-field">
           <span class="field-label">Note <span class="field-opt">(optional)</span></span>
-          <input id="noteInput" class="field-input" type="text" name="userNote"
-            maxlength="280" placeholder="Why did you save this?" />
+          <input id="noteInput" class="field-input" type="text" name="userNote" maxlength="500" placeholder="Why did you save this?" />
         </label>
 
         <div class="form-field">
           <span class="field-label">Category</span>
           <div id="categoryPicker" class="chip-row chip-row--wrap"></div>
           <div class="inline-cat-row">
-            <input id="newCategoryInline" class="field-input" type="text" maxlength="40"
-              placeholder="Or type a new category" aria-label="New category name" />
+            <input id="newCategoryInline" class="field-input" type="text" maxlength="40" placeholder="Or type a new category" aria-label="New category name" />
             <button type="button" id="useNewCategoryBtn" class="pill-btn pill-ghost">Use</button>
           </div>
           <p id="categoryHint" class="field-hint"></p>
@@ -392,21 +576,22 @@
 
         <div class="form-field">
           <span class="field-label">Reminder <span class="field-opt">(optional)</span></span>
-          <div id="quickTimerChips" class="chip-row chip-row--wrap">
-            <button type="button" class="timer-chip cat-chip active" data-timer="none">No alert</button>
-            <button type="button" class="timer-chip cat-chip" data-timer="30">30 min</button>
-            <button type="button" class="timer-chip cat-chip" data-timer="60">1 hr</button>
-            <button type="button" class="timer-chip cat-chip" data-timer="120">2 hr</button>
-            <button type="button" class="timer-chip cat-chip" data-timer="tomorrow">Tomorrow</button>
+          <div id="quickTimerChips" class="chip-row chip-row--wrap" role="group" aria-label="Reminder options">
+            <button type="button" class="timer-chip cat-chip active" data-timer="none" aria-pressed="true">No alert</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="30" aria-pressed="false">30 min</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="60" aria-pressed="false">1 hr</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="120" aria-pressed="false">2 hr</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="tomorrow" aria-pressed="false">Tomorrow 9 AM</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="tonight" aria-pressed="false">Tonight 8 PM</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="weekend" aria-pressed="false">This weekend</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="digest" aria-pressed="false">Digest</button>
           </div>
 
           <div class="custom-timer-block">
             <div class="custom-timer-row">
-              <label class="field-hint" for="customTimerValue">Custom</label>
+              <label class="field-hint" for="customTimerValue">Custom timer</label>
               <div class="timer-inputs">
-                <input id="customTimerValue" class="field-input" type="number"
-                  min="1" max="10080" inputmode="numeric" placeholder="45"
-                  aria-label="Custom timer value" />
+                <input id="customTimerValue" class="field-input" type="number" min="1" max="10080" inputmode="numeric" placeholder="45" aria-label="Custom timer value" />
                 <select id="customTimerUnit" class="field-input" aria-label="Timer unit">
                   <option value="minutes">min</option>
                   <option value="hours">hr</option>
@@ -415,12 +600,11 @@
             </div>
             <div class="custom-timer-row">
               <label class="field-hint" for="remindAtInput">Exact date &amp; time</label>
-              <input id="remindAtInput" class="field-input" type="datetime-local"
-                aria-label="Exact reminder date and time" />
+              <input id="remindAtInput" class="field-input" type="datetime-local" aria-label="Exact reminder date and time" />
             </div>
           </div>
 
-          <div id="remindPreview" class="remind-chip">No alert &mdash; saved to Library.</div>
+          <div id="remindPreview" class="remind-chip" aria-live="polite">No alert — saved to Library.</div>
         </div>
 
         <div id="addError" class="form-error hidden" role="alert"></div>
@@ -433,41 +617,117 @@
     </div>
   </div>
 
-  <!-- ==================================================================
-       Settings Modal
-  ================================================================== -->
+  <!-- Edit modal -->
+  <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-scrim" data-close="editModal"></div>
+    <div class="modal-sheet" role="document">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Saved link</p>
+          <h2 id="editModalTitle" class="modal-title">Edit link</h2>
+        </div>
+        <button class="close-btn" type="button" data-close="editModal" aria-label="Close edit dialog">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <form id="editForm" class="form-stack" novalidate>
+        <p class="edit-context" id="editContext"></p>
+
+        <label class="form-field">
+          <span class="field-label">Note</span>
+          <input id="editNoteInput" class="field-input" type="text" maxlength="500" placeholder="Add or update a note" />
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Category</span>
+          <input id="editCategoryInput" class="field-input" type="text" maxlength="100" list="categoryOptions" placeholder="General" autocomplete="off" />
+          <datalist id="categoryOptions"></datalist>
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Reminder</span>
+          <select id="editReminderSelect" class="field-input">
+            <option value="keep">Keep current reminder</option>
+            <option value="none">No reminder</option>
+            <option value="tomorrow">Tomorrow 9 AM</option>
+            <option value="tonight">Tonight 8 PM</option>
+            <option value="weekend">This weekend</option>
+            <option value="digest">Daily digest</option>
+            <option value="custom">Exact date &amp; time</option>
+          </select>
+        </label>
+
+        <label class="form-field hidden" id="editCustomRemindWrap">
+          <span class="field-label">Exact reminder time</span>
+          <input id="editRemindAtInput" class="field-input" type="datetime-local" />
+        </label>
+
+        <div id="editError" class="form-error hidden" role="alert"></div>
+
+        <div class="form-actions">
+          <button type="button" class="pill-btn pill-ghost" data-close="editModal">Cancel</button>
+          <button type="submit" id="saveEditBtn" class="pill-btn pill-primary">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
   <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-scrim" data-close="settingsModal"></div>
-    <div class="modal-sheet">
+    <div class="modal-sheet" role="document">
       <div class="modal-handle" aria-hidden="true"></div>
       <div class="modal-header">
         <div>
           <p class="eyebrow">Preferences</p>
-          <h3 id="settingsTitle" class="modal-title">Digest &amp; timezone</h3>
+          <h2 id="settingsTitle" class="modal-title">Digest &amp; notifications</h2>
         </div>
-        <button class="close-btn" data-close="settingsModal" aria-label="Close settings dialog">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
+        <button class="close-btn" type="button" data-close="settingsModal" aria-label="Close settings dialog">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <form id="settingsForm" class="form-stack">
-        <label class="form-field">
-          <span class="field-label">Digest time</span>
-          <input id="digestTimeInput" class="field-input" type="time" required />
-          <span class="field-hint">The time you want your daily reading digest delivered.</span>
-        </label>
-        <label class="form-field">
-          <span class="field-label">Digest days</span>
-          <input id="digestDaysInput" class="field-input" type="text" placeholder="SUN or MON,WED,FRI or DAILY" />
-          <span class="field-hint">Comma-separated day codes (MON&ndash;SUN) or DAILY.</span>
-        </label>
-        <label class="form-field">
-          <span class="field-label">Timezone (IANA)</span>
-          <input id="timezoneInput" class="field-input" type="text" placeholder="Asia/Kolkata" />
-          <span class="field-hint">e.g. America/New_York, Europe/London, Asia/Kolkata</span>
-        </label>
+
+      <form id="settingsForm" class="form-stack" novalidate>
+        <div class="settings-group">
+          <h3 class="group-title">Digest schedule</h3>
+          <label class="form-field">
+            <span class="field-label">Digest time</span>
+            <input id="digestTimeInput" class="field-input" type="time" required />
+            <span class="field-hint">When your bundled digest arrives on scheduled days.</span>
+          </label>
+          <label class="form-field">
+            <span class="field-label">Digest days</span>
+            <input id="digestDaysInput" class="field-input" type="text" list="digestDaysOptions" placeholder="SUN or MON,WED,FRI or DAILY" autocomplete="off" />
+            <datalist id="digestDaysOptions">
+              <option value="DAILY"></option>
+              <option value="SUN"></option>
+              <option value="MON,WED,FRI"></option>
+              <option value="SAT,SUN"></option>
+            </datalist>
+            <span class="field-hint">Comma-separated day codes (MON–SUN) or DAILY.</span>
+          </label>
+          <label class="form-field">
+            <span class="field-label">Timezone</span>
+            <input id="timezoneInput" class="field-input" type="text" list="timezoneOptions" placeholder="Asia/Kolkata" autocomplete="off" />
+            <datalist id="timezoneOptions"></datalist>
+            <span class="field-hint">IANA timezone, e.g. America/New_York, Europe/London, Asia/Kolkata.</span>
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <h3 class="group-title">Notifications</h3>
+          <p class="settings-status" id="pushStatus" aria-live="polite">Checking device notification support…</p>
+          <div class="settings-actions">
+            <button type="button" id="enablePushBtn" class="pill-btn pill-primary">Enable alerts on this device</button>
+            <button type="button" id="previewAlertBtn" class="pill-btn pill-ghost">Preview alert</button>
+          </div>
+          <span class="field-hint">Web Push requires browser permission. In-app alerts work whenever LinkRet is open.</span>
+        </div>
+
         <div id="settingsError" class="form-error hidden" role="alert"></div>
+
         <div class="form-actions">
           <button type="button" class="pill-btn pill-ghost" data-close="settingsModal">Cancel</button>
           <button type="submit" id="saveSettingsBtn" class="pill-btn pill-primary">Save settings</button>
@@ -476,16 +736,12 @@
     </div>
   </div>
 
-  <!-- ==================================================================
-       Notification stack
-  ================================================================== -->
+  <!-- Notification stack -->
   <div id="notifStack" class="notif-stack" aria-live="assertive" aria-label="Link reminders"></div>
 
-  <!-- ==================================================================
-       Toast
-  ================================================================== -->
+  <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>

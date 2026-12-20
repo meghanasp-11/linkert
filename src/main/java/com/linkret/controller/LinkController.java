@@ -1,6 +1,7 @@
 package com.linkret.controller;
 
 import com.linkret.controller.dto.CreateLinkRequest;
+import com.linkret.controller.dto.UpdateLinkRequest;
 import com.linkret.model.Link;
 import com.linkret.service.LinkService;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,11 @@ public class LinkController {
     @PatchMapping("/{id}/done")
     public Link markDone(@PathVariable UUID id) {
         return linkService.markDone(id);
+    }
+
+    @PatchMapping("/{id}")
+    public Link updateLink(@PathVariable UUID id, @RequestBody UpdateLinkRequest request) {
+        return linkService.updateLink(id, request);
     }
 
     /**

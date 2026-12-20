@@ -12,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DateTimeException;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -57,11 +60,7 @@ public class ProfileService {
         }
 
         if (request.digestDays() != null) {
-            String days = request.digestDays().trim();
-            if (days.isEmpty()) {
-                throw new IllegalArgumentException("digestDays must not be blank");
-            }
-            profile.setDigestDays(days);
+            profile.setDigestDays(normalizeDigestDays(request.digestDays()));
         }
 
         if (request.timezone() != null) {
@@ -85,9 +84,50 @@ public class ProfileService {
         if (request == null || request.pushSubscriptionJson() == null || request.pushSubscriptionJson().isBlank()) {
             throw new IllegalArgumentException("pushSubscriptionJson is required");
         }
+        String json = request.pushSubscriptionJson().trim();
+        if (json.length() > 8000) {
+            throw new IllegalArgumentException("pushSubscriptionJson is too large");
+        }
 
         UserProfile profile = getOrCreateDefaultProfile();
-        profile.setPushSubscriptionJson(request.pushSubscriptionJson().trim());
+        profile.setPushSubscriptionJson(json);
         return userProfileRepository.save(profile);
+    }
+
+    /**
+     * Accepts comma/space separated day codes (MON-SUN, full names, or DAILY)
+     * and normalizes them to canonical comma-separated abbreviations.
+     */
+    private String normalizeDigestDays(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new IllegalArgumentException("digestDays must not be blank");
+        }
+        String[] tokens = raw.trim().toUpperCase(Locale.ROOT).split("[,\\s]+");
+        Set<String> days = new LinkedHashSet<>();
+        for (String token : tokens) {
+            if (token.isBlank()) {
+                continue;
+            }
+            String canonical = switch (token) {
+                case "MON", "MONDAY" -> "MON";
+                case "TUE", "TUES", "TUESDAY" -> "TUE";
+                case "WED", "WEDNESDAY" -> "WED";
+                case "THU", "THUR", "THURS", "THURSDAY" -> "THU";
+                case "FRI", "FRIDAY" -> "FRI";
+                case "SAT", "SATURDAY" -> "SAT";
+                case "SUN", "SUNDAY" -> "SUN";
+                case "DAILY" -> "DAILY";
+                default -> throw new IllegalArgumentException(
+                        "Invalid digestDays value '" + token + "'. Use MON,TUE,WED,THU,FRI,SAT,SUN or DAILY");
+            };
+            if ("DAILY".equals(canonical)) {
+                return "DAILY";
+            }
+            days.add(canonical);
+        }
+        if (days.isEmpty()) {
+            throw new IllegalArgumentException("digestDays must not be blank");
+        }
+        return String.join(",", days);
     }
 }

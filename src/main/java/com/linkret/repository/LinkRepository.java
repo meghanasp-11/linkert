@@ -14,6 +14,8 @@ public interface LinkRepository extends JpaRepository<Link, UUID> {
 
     List<Link> findByStatusAndEstDurationMinsLessThanEqualOrderByCreatedAtDesc(LinkStatus status, Integer maxMins);
 
+    List<Link> findByStatusOrderByCreatedAtDesc(LinkStatus status);
+
     List<Link> findByStatusNotOrderByCreatedAtDesc(LinkStatus status);
 
     List<Link> findByUserIdAndStatus(UUID userId, LinkStatus status);
