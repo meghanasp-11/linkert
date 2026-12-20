@@ -31,8 +31,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body,
-    icon: '/manifest.json',
-    badge: '/manifest.json',
+    icon: 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 256 256\'%3E%3Crect width=\'256\' height=\'256\' rx=\'56\' fill=\'%23111a2b\'/%3E%3Ctext x=\'50%25\' y=\'54%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'140\'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E',
+    badge: 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 256 256\'%3E%3Crect width=\'256\' height=\'256\' rx=\'56\' fill=\'%23111a2b\'/%3E%3Ctext x=\'50%25\' y=\'54%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'140\'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E',
     data: { url, ...(data.data || {}) },
     tag,
     renotify: true,

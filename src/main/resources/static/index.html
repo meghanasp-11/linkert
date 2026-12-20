@@ -3,175 +3,489 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#111827" />
-  <title>LinkRet - Link + Alert</title>
+
+  <!-- ================================================================
+       SEO: Primary meta
+  ================================================================ -->
+  <title>LinkRet &mdash; Save Links, Get Smart Reminders</title>
+  <meta name="description" content="LinkRet is your personal reading library. Save any link in one click, set smart reminders, and get nudged to read when it matters. Zero noise, every link right on time." />
+  <meta name="keywords" content="link saver, read later, bookmark manager, smart reminders, reading list, link organizer, save links" />
+  <meta name="author" content="LinkRet" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="/" />
+
+  <!-- ================================================================
+       SEO: Open Graph (Facebook, LinkedIn, WhatsApp previews)
+  ================================================================ -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:url"         content="/" />
+  <meta property="og:title"       content="LinkRet &mdash; Save Links, Get Smart Reminders" />
+  <meta property="og:description" content="Your personal reading library. Save any link, set smart reminders, and get nudged to read when it matters. Zero noise, every link right on time." />
+  <meta property="og:site_name"   content="LinkRet" />
+  <meta property="og:image"       content="/og-image.png" />
+  <meta property="og:image:width"  content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt"   content="LinkRet &mdash; Save it. Remember it." />
+
+  <!-- ================================================================
+       SEO: Twitter / X Card
+  ================================================================ -->
+  <meta name="twitter:card"        content="summary_large_image" />
+  <meta name="twitter:title"       content="LinkRet &mdash; Save Links, Get Smart Reminders" />
+  <meta name="twitter:description" content="Save any link, set a smart reminder, never lose an article again." />
+  <meta name="twitter:image"       content="/og-image.png" />
+
+  <!-- ================================================================
+       SEO: Structured Data (JSON-LD)
+  ================================================================ -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LinkRet",
+    "description": "Personal reading library with smart reminders. Save any link, categorise it, and get nudged when you are ready to read.",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Web",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "featureList": [
+      "Save any URL in one click",
+      "Smart timed reminders",
+      "Category organisation",
+      "Daily digest emails",
+      "In-app notification alerts"
+    ]
+  }
+  </script>
+
+  <!-- ================================================================
+       PWA + Branding
+  ================================================================ -->
+  <meta name="theme-color" content="#800020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LinkRet" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23800020'/%3E%3Ctext y='.85em' x='50' text-anchor='middle' font-size='58' font-family='system-ui' font-weight='700' fill='%23fff'%3ELR%3C/text%3E%3C/svg%3E" />
+
+  <!-- ================================================================
+       Fonts
+  ================================================================ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">LR</div>
-        <div>
-          <h1>LinkRet</h1>
-          <p class="tagline">Save links. Get smart nudges.</p>
+
+  <!-- ==================================================================
+       Top Navigation
+  ================================================================== -->
+  <nav class="nav" role="navigation" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="/" class="nav-brand" aria-label="LinkRet &mdash; go to home">
+        <span class="nav-logo" aria-hidden="true">LR</span>
+        <span class="nav-wordmark">LinkRet</span>
+      </a>
+      <div class="nav-actions">
+        <button id="testAlertBtn" class="nav-pill" title="Preview what a reminder looks like">Test Alert</button>
+        <button id="settingsBtn"  class="nav-pill" title="Configure digest schedule and timezone">Settings</button>
+        <button id="fab"          class="nav-cta"  aria-label="Save a new link">+ Save Link</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page" id="main-content">
+
+    <!-- ==================================================================
+         Hero
+    ================================================================== -->
+    <section class="hero-strip" aria-labelledby="hero-heading">
+
+      <!-- Dot-grid texture -->
+      <div class="hero-grid" aria-hidden="true"></div>
+
+      <!-- Ambient colour blobs -->
+      <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-3" aria-hidden="true"></div>
+
+      <!-- Decorative floating cards (hidden from screen readers) -->
+      <div class="hero-cards" aria-hidden="true">
+
+        <div class="hero-deco-card hero-deco-card-1">
+          <div class="hdc-favicon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="hdc-text">
+            <span class="hdc-title">Design Systems 2025</span>
+            <span class="hdc-domain">figma.com</span>
+          </div>
+          <span class="hdc-badge">Design</span>
+        </div>
+
+        <div class="hero-deco-card hero-deco-card-2">
+          <div class="hdc-favicon hdc-favicon--red">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <path d="M22.54 6.42a2.78 2.78 0 00-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 001.46 6.42C1 8.14 1 11.75 1 11.75s0 3.61.46 5.33a2.78 2.78 0 001.95 1.96C5.12 19.5 12 19.5 12 19.5s6.88 0 8.59-.46a2.78 2.78 0 001.95-1.96C23 15.36 23 11.75 23 11.75s0-3.61-.46-5.33z" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M9.75 15.02l5.75-3.27-5.75-3.27v6.54z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="hdc-text">
+            <span class="hdc-title">Build with AI &mdash; Full Course</span>
+            <span class="hdc-domain">youtube.com</span>
+          </div>
+          <span class="hdc-badge hdc-badge--blue">30 min</span>
+        </div>
+
+        <div class="hero-deco-card hero-deco-card-3">
+          <div class="hdc-favicon hdc-favicon--green">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M12 8v4l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="hdc-text">
+            <span class="hdc-title">Reminder: React Patterns</span>
+            <span class="hdc-domain">saved &middot; due in 2h</span>
+          </div>
+          <span class="hdc-badge hdc-badge--neon">&#9203; Due</span>
+        </div>
+
+      </div><!-- /hero-cards -->
+
+      <!-- Main hero copy -->
+      <div class="hero-inner">
+        <p class="hero-eyebrow">Your personal reading library</p>
+        <h1 class="hero-headline" id="hero-heading">Save&nbsp;it.<br class="hero-br"> Remember&nbsp;it.</h1>
+        <p class="hero-sub">Save any link in one click. Set a smart reminder. Get nudged when you&rsquo;re actually ready to read &mdash; zero noise, every link right on time.</p>
+        <div class="hero-actions">
+          <button id="heroSaveBtn" class="hero-cta">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Save your first link
+          </button>
+          <div class="hero-stats" aria-label="Your library stats">
+            <div class="hero-stat">
+              <span class="hero-stat-num" id="heroStatCount" aria-live="polite">0</span>
+              <span class="hero-stat-label">links saved</span>
+            </div>
+            <div class="hero-stat-divider" aria-hidden="true"></div>
+            <div class="hero-stat">
+              <span class="hero-stat-num">&infin;</span>
+              <span class="hero-stat-label">less tab chaos</span>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="topbar-actions">
-        <button id="settingsBtn" class="ghost-btn" title="Digest settings">Settings</button>
-      </div>
-    </header>
 
-    <section class="category-bar card">
-      <div class="section-head row">
-        <div>
-          <p class="eyebrow">Your categories</p>
-          <h2>Saved links</h2>
+      <!-- Scroll cue chevron -->
+      <div class="hero-scroll-cue" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
+          <path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+    </section><!-- /hero-strip -->
+
+    <!-- ==================================================================
+         Feature strip
+    ================================================================== -->
+    <section class="feature-strip" aria-label="Key features">
+      <div class="feature-inner">
+
+        <div class="feature-item">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M17 21v-8H7v8M7 3v5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <span class="feature-name">One-click save</span>
+            <span class="feature-desc">Paste any URL and it&rsquo;s in your library instantly &mdash; title, thumbnail, and reading time included.</span>
+          </div>
         </div>
-        <span id="viewMeta" class="muted small"></span>
-      </div>
-      <div id="categoryChips" class="chips">
-        <button class="chip active" data-category="__all__">All</button>
-        <button class="chip chip-add" id="addCategoryBtn" type="button" title="Create a category">+ Category</button>
-      </div>
-      <div id="newCategoryRow" class="new-category-row hidden">
-        <input id="newCategoryInput" type="text" maxlength="40" placeholder="New category name (e.g. Education)" />
-        <button id="saveCategoryBtn" type="button" class="primary-btn small-btn">Add</button>
-        <button id="cancelCategoryBtn" type="button" class="ghost-btn small-btn">Cancel</button>
-      </div>
-    </section>
 
-    <main>
-      <div class="section-head row list-head">
-        <div>
-          <h2 id="listTitle">All links</h2>
-          <p id="statusLine" class="status-line muted">Loading...</p>
+        <div class="feature-divider" aria-hidden="true"></div>
+
+        <div class="feature-item">
+          <div class="feature-icon feature-icon--blue" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7v5l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <span class="feature-name">Smart reminders</span>
+            <span class="feature-desc">Set a timer &mdash; 30 min, tomorrow, or a custom date &mdash; and get an in-app nudge exactly when you need it.</span>
+          </div>
         </div>
-        <button id="refreshBtn" class="ghost-btn">Refresh</button>
-      </div>
-      <div id="cards" class="cards"></div>
-      <div id="emptyState" class="empty hidden">
-        <div class="empty-icon">&#10024;</div>
-        <h3>No links yet</h3>
-        <p class="muted">Tap <strong>+</strong> to save a link. It will appear right here.</p>
-      </div>
-    </main>
 
-    <button id="fab" class="fab" aria-label="Add link">+</button>
-  </div>
+        <div class="feature-divider" aria-hidden="true"></div>
 
-  <!-- Quick Add Modal -->
+        <div class="feature-item">
+          <div class="feature-icon feature-icon--neon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M4 6h16M4 10h16M4 14h10M4 18h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <span class="feature-name">Categories &amp; digest</span>
+            <span class="feature-desc">Organise by topic and receive a daily digest of everything worth re-reading &mdash; on your schedule.</span>
+          </div>
+        </div>
+
+      </div>
+    </section><!-- /feature-strip -->
+
+    <!-- ==================================================================
+         Category shelf
+    ================================================================== -->
+    <section class="shelf-section" aria-label="Link categories">
+      <div class="shelf-inner">
+
+        <div class="shelf-head">
+          <div>
+            <p class="eyebrow">Library</p>
+            <div class="shelf-meta-row">
+              <h2 class="shelf-title">Saved links</h2>
+              <span id="viewMeta" class="view-count" aria-live="polite"></span>
+            </div>
+          </div>
+          <button id="refreshBtn" class="icon-action" aria-label="Refresh link list" title="Refresh">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M17 10A7 7 0 1 1 10 3a7 7 0 0 1 4.95 2.05L17 7V3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="categoryChips" class="chip-row" role="tablist" aria-label="Filter by category">
+          <button class="cat-chip active" data-category="__all__" role="tab" aria-selected="true">All</button>
+          <button class="cat-chip cat-add" id="addCategoryBtn" type="button" title="Create a new category" aria-label="Add a category">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            Category
+          </button>
+        </div>
+
+        <div id="newCategoryRow" class="new-cat-row hidden">
+          <input id="newCategoryInput" class="field-input" type="text" maxlength="40"
+            placeholder="Category name, e.g. Design" aria-label="New category name" />
+          <button id="saveCategoryBtn"   class="pill-btn pill-primary">Add</button>
+          <button id="cancelCategoryBtn" class="pill-btn pill-ghost">Cancel</button>
+        </div>
+
+      </div>
+    </section><!-- /shelf-section -->
+
+    <!-- ==================================================================
+         Link list
+    ================================================================== -->
+    <section class="links-section" aria-label="Saved links">
+      <div class="links-inner">
+
+        <div class="list-head">
+          <h2 id="listTitle" class="list-title">All links</h2>
+          <p id="statusLine" class="status-line">Loading&hellip;</p>
+        </div>
+
+        <div id="cards" class="cards-grid" role="list"></div>
+
+        <div id="emptyState" class="empty-state hidden" aria-live="polite">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Outer glow ring -->
+              <circle cx="64" cy="64" r="60" fill="rgba(128,0,32,0.045)" stroke="rgba(128,0,32,0.1)" stroke-width="1.5"/>
+              <!-- Book shadow -->
+              <ellipse cx="64" cy="102" rx="26" ry="5" fill="rgba(0,0,0,0.06)"/>
+              <!-- Book cover -->
+              <rect x="30" y="28" width="56" height="68" rx="6" fill="#fff" stroke="rgba(128,0,32,0.18)" stroke-width="1.5"/>
+              <!-- Book spine -->
+              <rect x="30" y="28" width="11" height="68" rx="4" fill="rgba(128,0,32,0.07)" stroke="rgba(128,0,32,0.14)" stroke-width="1"/>
+              <!-- Page lines -->
+              <line x1="49" y1="46" x2="74" y2="46" stroke="rgba(128,0,32,0.22)" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="49" y1="55" x2="78" y2="55" stroke="rgba(0,0,0,0.09)" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="49" y1="63" x2="76" y2="63" stroke="rgba(0,0,0,0.09)" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="49" y1="71" x2="68" y2="71" stroke="rgba(0,0,0,0.07)" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="49" y1="79" x2="72" y2="79" stroke="rgba(0,0,0,0.05)" stroke-width="1.5" stroke-linecap="round"/>
+              <!-- Ribbon bookmark -->
+              <path d="M72 28 L72 52 L78 46 L84 52 L84 28 Z" fill="rgba(128,0,32,0.72)" stroke="none"/>
+              <!-- Plus badge circle -->
+              <circle cx="88" cy="88" r="16" fill="#800020" stroke="#fff" stroke-width="2.5"/>
+              <path d="M88 81 v14 M81 88 h14" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">Your library is empty</h3>
+          <p class="empty-body">Hit <strong>+ Save Link</strong> to drop in your first article, video, or any URL worth remembering.</p>
+        </div>
+
+      </div>
+    </section><!-- /links-section -->
+
+  </main>
+
+  <!-- ==================================================================
+       Footer
+  ================================================================== -->
+  <footer class="page-footer" role="contentinfo">
+    <div class="page-footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo" aria-hidden="true">LR</div>
+        <span class="footer-name">LinkRet</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <button id="footerSaveBtn" class="footer-link-btn">Save a link</button>
+        <span class="footer-sep" aria-hidden="true">&middot;</span>
+        <button id="footerSettingsBtn" class="footer-link-btn">Settings</button>
+      </nav>
+      <span class="footer-copy">Save it. Remember it. Every link, right on time.</span>
+    </div>
+  </footer>
+
+  <!-- ==================================================================
+       Add Modal
+  ================================================================== -->
   <div id="addModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
-    <div class="modal-backdrop" data-close="addModal"></div>
-    <div class="modal-panel">
-      <div class="modal-head">
+    <div class="modal-scrim" data-close="addModal"></div>
+    <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
         <div>
           <p class="eyebrow">Quick add</p>
-          <h3 id="addModalTitle">Save a link</h3>
+          <h3 id="addModalTitle" class="modal-title">Save a link</h3>
         </div>
-        <button class="icon-btn" data-close="addModal" aria-label="Close">&times;</button>
+        <button class="close-btn" data-close="addModal" aria-label="Close save dialog">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
       </div>
-      <form id="addForm" class="form">
-        <label class="field">
-          <span>URL <span class="req">*</span></span>
-          <input id="urlInput" type="url" name="url" placeholder="https://..." required />
-        </label>
-        <label class="field">
-          <span>1-line note (optional)</span>
-          <input id="noteInput" type="text" name="userNote" maxlength="280" placeholder="Why did you save this?" />
+
+      <form id="addForm" class="form-stack" novalidate>
+        <label class="form-field">
+          <span class="field-label">URL <span class="req" aria-label="required">*</span></span>
+          <input id="urlInput" class="field-input" type="url" name="url"
+            placeholder="https://&hellip;" autocomplete="url" required />
         </label>
 
-        <div class="field">
-          <span>Category</span>
-          <div id="categoryPicker" class="chips wrap category-picker"></div>
-          <div class="category-new-inline">
-            <input id="newCategoryInline" type="text" maxlength="40" placeholder="Or type a new category (e.g. Education)" />
-            <button type="button" id="useNewCategoryBtn" class="ghost-btn small-btn">Use</button>
+        <label class="form-field">
+          <span class="field-label">Note <span class="field-opt">(optional)</span></span>
+          <input id="noteInput" class="field-input" type="text" name="userNote"
+            maxlength="280" placeholder="Why did you save this?" />
+        </label>
+
+        <div class="form-field">
+          <span class="field-label">Category</span>
+          <div id="categoryPicker" class="chip-row chip-row--wrap"></div>
+          <div class="inline-cat-row">
+            <input id="newCategoryInline" class="field-input" type="text" maxlength="40"
+              placeholder="Or type a new category" aria-label="New category name" />
+            <button type="button" id="useNewCategoryBtn" class="pill-btn pill-ghost">Use</button>
           </div>
-          <p id="categoryHint" class="muted small">Pick a category or type a new one. Leave as "General" if you want.</p>
+          <p id="categoryHint" class="field-hint"></p>
         </div>
 
-        <div class="field">
-          <span>When should we remind you? (optional)</span>
-          <div class="chips wrap" id="quickTimerChips">
-            <button type="button" class="chip timer-chip active" data-timer="none">No alert</button>
-            <button type="button" class="chip timer-chip" data-timer="30">30 min</button>
-            <button type="button" class="chip timer-chip" data-timer="60">1 hr</button>
-            <button type="button" class="chip timer-chip" data-timer="120">2 hr</button>
-            <button type="button" class="chip timer-chip" data-timer="tomorrow">Tomorrow</button>
+        <div class="form-field">
+          <span class="field-label">Reminder <span class="field-opt">(optional)</span></span>
+          <div id="quickTimerChips" class="chip-row chip-row--wrap">
+            <button type="button" class="timer-chip cat-chip active" data-timer="none">No alert</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="30">30 min</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="60">1 hr</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="120">2 hr</button>
+            <button type="button" class="timer-chip cat-chip" data-timer="tomorrow">Tomorrow</button>
           </div>
 
-          <div class="timer-custom">
-            <div class="timer-custom-row">
-              <label class="sub-label" for="customTimerValue">Custom timer (auto-applies)</label>
+          <div class="custom-timer-block">
+            <div class="custom-timer-row">
+              <label class="field-hint" for="customTimerValue">Custom</label>
               <div class="timer-inputs">
-                <input id="customTimerValue" type="number" min="1" max="10080" inputmode="numeric" placeholder="45" />
-                <select id="customTimerUnit" aria-label="Timer unit">
-                  <option value="minutes">Minutes</option>
-                  <option value="hours">Hours</option>
+                <input id="customTimerValue" class="field-input" type="number"
+                  min="1" max="10080" inputmode="numeric" placeholder="45"
+                  aria-label="Custom timer value" />
+                <select id="customTimerUnit" class="field-input" aria-label="Timer unit">
+                  <option value="minutes">min</option>
+                  <option value="hours">hr</option>
                 </select>
               </div>
             </div>
-
-            <div class="timer-custom-row">
-              <label class="sub-label" for="remindAtInput">Or pick exact date &amp; time</label>
-              <input id="remindAtInput" type="datetime-local" />
+            <div class="custom-timer-row">
+              <label class="field-hint" for="remindAtInput">Exact date &amp; time</label>
+              <input id="remindAtInput" class="field-input" type="datetime-local"
+                aria-label="Exact reminder date and time" />
             </div>
           </div>
 
-          <p id="remindPreview" class="remind-preview">No alert &mdash; saved to Library.</p>
+          <div id="remindPreview" class="remind-chip">No alert &mdash; saved to Library.</div>
         </div>
 
-        <div id="addError" class="form-error hidden"></div>
-        <div class="modal-actions">
-          <button type="button" class="ghost-btn" data-close="addModal">Cancel</button>
-          <button type="submit" id="saveBtn" class="primary-btn">Save link</button>
+        <div id="addError" class="form-error hidden" role="alert"></div>
+
+        <div class="form-actions">
+          <button type="button" class="pill-btn pill-ghost" data-close="addModal">Cancel</button>
+          <button type="submit" id="saveBtn" class="pill-btn pill-primary">Save link</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- ==================================================================
+       Settings Modal
+  ================================================================== -->
   <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal-backdrop" data-close="settingsModal"></div>
-    <div class="modal-panel">
-      <div class="modal-head">
+    <div class="modal-scrim" data-close="settingsModal"></div>
+    <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
         <div>
           <p class="eyebrow">Preferences</p>
-          <h3 id="settingsTitle">Digest settings &amp; alerts</h3>
+          <h3 id="settingsTitle" class="modal-title">Digest &amp; timezone</h3>
         </div>
-        <button class="icon-btn" data-close="settingsModal" aria-label="Close">&times;</button>
+        <button class="close-btn" data-close="settingsModal" aria-label="Close settings dialog">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
       </div>
-      <form id="settingsForm" class="form">
-        <label class="field">
-          <span>Digest time</span>
-          <input id="digestTimeInput" type="time" required />
+      <form id="settingsForm" class="form-stack">
+        <label class="form-field">
+          <span class="field-label">Digest time</span>
+          <input id="digestTimeInput" class="field-input" type="time" required />
+          <span class="field-hint">The time you want your daily reading digest delivered.</span>
         </label>
-        <label class="field">
-          <span>Digest days</span>
-          <input id="digestDaysInput" type="text" placeholder="SUN or MON,WED,FRI or DAILY" />
-          <small class="muted">Use comma-separated day codes (MON..SUN) or DAILY.</small>
+        <label class="form-field">
+          <span class="field-label">Digest days</span>
+          <input id="digestDaysInput" class="field-input" type="text" placeholder="SUN or MON,WED,FRI or DAILY" />
+          <span class="field-hint">Comma-separated day codes (MON&ndash;SUN) or DAILY.</span>
         </label>
-        <label class="field">
-          <span>Timezone (IANA)</span>
-          <input id="timezoneInput" type="text" placeholder="Asia/Kolkata" />
+        <label class="form-field">
+          <span class="field-label">Timezone (IANA)</span>
+          <input id="timezoneInput" class="field-input" type="text" placeholder="Asia/Kolkata" />
+          <span class="field-hint">e.g. America/New_York, Europe/London, Asia/Kolkata</span>
         </label>
-        <div id="settingsError" class="form-error hidden"></div>
-        <div class="modal-actions wrap">
-          <button type="button" id="enableAlertsBtn" class="secondary-btn">Enable Alerts</button>
-          <div class="spacer"></div>
-          <button type="button" class="ghost-btn" data-close="settingsModal">Cancel</button>
-          <button type="submit" id="saveSettingsBtn" class="primary-btn">Save settings</button>
+        <div id="settingsError" class="form-error hidden" role="alert"></div>
+        <div class="form-actions">
+          <button type="button" class="pill-btn pill-ghost" data-close="settingsModal">Cancel</button>
+          <button type="submit" id="saveSettingsBtn" class="pill-btn pill-primary">Save settings</button>
         </div>
-        <p id="alertsStatus" class="muted small"></p>
       </form>
     </div>
   </div>
 
-  <div id="alertBannerHost" class="alert-banner-host"></div>
-  <div id="toast" class="toast hidden"></div>
+  <!-- ==================================================================
+       Notification stack
+  ================================================================== -->
+  <div id="notifStack" class="notif-stack" aria-live="assertive" aria-label="Link reminders"></div>
+
+  <!-- ==================================================================
+       Toast
+  ================================================================== -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
   <script src="/app.js"></script>
 </body>
 </html>

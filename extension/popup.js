@@ -50,25 +50,38 @@
   function catKey(name) { return normalizeCategory(name).toLowerCase(); }
 
   function loadCategories() {
-    try {
-      const raw = localStorage.getItem(CATEGORIES_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      const out = [];
-      const seen = new Set();
-      for (const item of parsed) {
-        const n = normalizeCategory(item);
-        const k = catKey(n);
-        if (!n || seen.has(k)) continue;
-        seen.add(k); out.push(n);
-      }
-      return out;
-    } catch { return []; }
+    // chrome.storage is async; categories are loaded in init() via loadCategoriesAsync().
+    // This synchronous fallback returns the already-populated array for calls after init.
+    return categories;
   }
 
   function persistCategories() {
-    try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); } catch { /* ignore */ }
+    try {
+      if (chrome && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ [CATEGORIES_KEY]: categories });
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  function loadCategoriesAsync() {
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.get([CATEGORIES_KEY], (result) => {
+          if (chrome.runtime.lastError || !result || !result[CATEGORIES_KEY]) { resolve([]); return; }
+          const parsed = result[CATEGORIES_KEY];
+          if (!Array.isArray(parsed)) { resolve([]); return; }
+          const out = [];
+          const seen = new Set();
+          for (const item of parsed) {
+            const n = normalizeCategory(item);
+            const k = catKey(n);
+            if (!n || seen.has(k)) continue;
+            seen.add(k); out.push(n);
+          }
+          resolve(out);
+        });
+      } catch (_) { resolve([]); }
+    });
   }
 
   function mergeCategories(...lists) {
@@ -269,7 +282,7 @@
   }
 
   async function init() {
-    categories = loadCategories();
+    categories = await loadCategoriesAsync();
     renderCategoryChips();
     setNoAlert();
     const apiBase = await loadApiBase();

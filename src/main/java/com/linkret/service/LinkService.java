@@ -57,9 +57,10 @@ public class LinkService {
         String platform = detectPlatform(parsedUri.getHost());
         Instant remindAt = resolveRemindAt(request.alertPreset(), request.remindAt(), userZone);
 
-        // Preserve user-chosen category; leave blank when not provided so async enrichment can classify.
+        // If the user picked a specific non-General category, preserve it.
+        // Otherwise use "General" as the default; enrichment will override it when it has a better guess.
         String topicTag = (request.topicTag() == null || request.topicTag().isBlank())
-                ? null
+                ? DEFAULT_TOPIC_TAG
                 : request.topicTag().trim();
 
         int estDurationMins = (request.estDurationMins() == null)
@@ -123,6 +124,23 @@ public class LinkService {
         }
         Link link = findLinkOrThrow(id);
         link.setRemindAt(Instant.now().plus(days, ChronoUnit.DAYS));
+        link.setStatus(LinkStatus.ACTIVE);
+        int currentCount = link.getSnoozeCount() != null ? link.getSnoozeCount() : 0;
+        link.setSnoozeCount(currentCount + 1);
+        return linkRepository.save(link);
+    }
+
+    /**
+     * Reschedules a link's reminder to the given instant (used by the front-end "Snooze 5m" button).
+     * Also increments snooze_count and ensures the link stays ACTIVE.
+     */
+    @Transactional
+    public Link rescheduleReminder(UUID id, Instant newRemindAt) {
+        if (newRemindAt == null) {
+            throw new IllegalArgumentException("newRemindAt is required");
+        }
+        Link link = findLinkOrThrow(id);
+        link.setRemindAt(newRemindAt);
         link.setStatus(LinkStatus.ACTIVE);
         int currentCount = link.getSnoozeCount() != null ? link.getSnoozeCount() : 0;
         link.setSnoozeCount(currentCount + 1);

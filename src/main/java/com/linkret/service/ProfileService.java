@@ -5,6 +5,7 @@ import com.linkret.controller.dto.UpdateProfileRequest;
 import com.linkret.model.UserProfile;
 import com.linkret.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,12 +27,21 @@ public class ProfileService {
     @Transactional
     public UserProfile getOrCreateDefaultProfile() {
         return userProfileRepository.findByEmail(DEFAULT_DEMO_EMAIL)
-                .orElseGet(() -> userProfileRepository.save(UserProfile.builder()
-                        .email(DEFAULT_DEMO_EMAIL)
-                        .digestTime(DEFAULT_DIGEST_TIME)
-                        .digestDays(DEFAULT_DIGEST_DAYS)
-                        .timezone(DEFAULT_TIMEZONE)
-                        .build()));
+                .orElseGet(() -> {
+                    try {
+                        return userProfileRepository.save(UserProfile.builder()
+                                .email(DEFAULT_DEMO_EMAIL)
+                                .digestTime(DEFAULT_DIGEST_TIME)
+                                .digestDays(DEFAULT_DIGEST_DAYS)
+                                .timezone(DEFAULT_TIMEZONE)
+                                .build());
+                    } catch (DataIntegrityViolationException ex) {
+                        // Another concurrent request inserted the profile first; fetch it.
+                        return userProfileRepository.findByEmail(DEFAULT_DEMO_EMAIL)
+                                .orElseThrow(() -> new IllegalStateException(
+                                        "Profile could not be created or found for " + DEFAULT_DEMO_EMAIL, ex));
+                    }
+                });
     }
 
     @Transactional

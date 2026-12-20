@@ -50,12 +50,19 @@ public class EnrichmentService {
             .build();
 
     @Async("enrichmentExecutor")
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void enrichLinkAsync(UUID linkId) {
         if (linkId == null) {
             return;
         }
-        Optional<Link> optionalLink = linkRepository.findById(linkId);
+        // The calling transaction may not have committed yet. Retry briefly before giving up.
+        Optional<Link> optionalLink = Optional.empty();
+        for (int attempt = 0; attempt < 3 && optionalLink.isEmpty(); attempt++) {
+            if (attempt > 0) {
+                try { Thread.sleep(200L * attempt); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return; }
+            }
+            optionalLink = linkRepository.findById(linkId);
+        }
         if (optionalLink.isEmpty()) {
             log.warn("Enrichment skipped: link not found id={}", linkId);
             return;
@@ -71,8 +78,11 @@ public class EnrichmentService {
                 link.setThumbnailUrl(metadata.thumbnailUrl());
             }
 
-            // Respect a user-chosen category: if topicTag is already set (non-blank), keep it as-is.
-            boolean userChoseTopic = link.getTopicTag() != null && !link.getTopicTag().isBlank();
+            // Respect a user-chosen category: only override if the current tag is the default "General".
+            // A specific tag (ML, DSA, PM, Design, Career, or any custom value) is kept as-is.
+            boolean userChoseTopic = link.getTopicTag() != null
+                    && !link.getTopicTag().isBlank()
+                    && !link.getTopicTag().equalsIgnoreCase("General");
             Classification classification = classify(link.getUrl(), link.getTitle(), link.getPlatform());
             if (!userChoseTopic && classification.topicTag() != null && !classification.topicTag().isBlank()) {
                 link.setTopicTag(classification.topicTag());
@@ -97,7 +107,9 @@ public class EnrichmentService {
             log.warn("Enrichment failed for link id={}: {}", linkId, ex.toString());
             try {
                 Classification fallback = heuristicClassification(link.getUrl(), link.getTitle(), link.getPlatform());
-                boolean userChoseTopic = link.getTopicTag() != null && !link.getTopicTag().isBlank();
+                boolean userChoseTopic = link.getTopicTag() != null
+                        && !link.getTopicTag().isBlank()
+                        && !link.getTopicTag().equalsIgnoreCase("General");
                 if (!userChoseTopic) {
                     link.setTopicTag(fallback.topicTag());
                 }

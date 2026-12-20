@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -56,6 +57,26 @@ public class LinkController {
     @PatchMapping("/{id}/done")
     public Link markDone(@PathVariable UUID id) {
         return linkService.markDone(id);
+    }
+
+    /**
+     * Reschedules the reminder to an arbitrary future instant.
+     * Used by the front-end "Snooze 5m" button in the in-app notification card.
+     * Body: { "remindAt": "<ISO-8601 instant>" }
+     */
+    @PatchMapping("/{id}/remind")
+    public Link rescheduleReminder(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+        String remindAtStr = body == null ? null : body.get("remindAt");
+        if (remindAtStr == null || remindAtStr.isBlank()) {
+            throw new IllegalArgumentException("remindAt is required in the request body");
+        }
+        Instant newRemindAt;
+        try {
+            newRemindAt = Instant.parse(remindAtStr);
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("remindAt must be a valid ISO-8601 instant, e.g. 2026-12-20T15:30:00Z");
+        }
+        return linkService.rescheduleReminder(id, newRemindAt);
     }
 
     @DeleteMapping("/{id}")

@@ -1,434 +1,492 @@
-// LinkRet PWA - single-window vanilla JS
+// LinkRet PWA — Apple-premium edition
 (() => {
-  const CATEGORIES_KEY = 'linkret.categories.v1';
+  const CATEGORIES_KEY   = 'linkret.categories.v1';
   const FIRED_ALERTS_KEY = 'linkret.firedAlerts.v1';
+  const BASE_TITLE       = 'LinkRet';
+  const ALERT_TITLE      = '\uD83D\uDD14 Reminder Due! \u2014 LinkRet';
 
   const state = {
     links: [],
-    grouped: {},          // topicTag -> links[] from backend
-    categories: [],       // user categories (localStorage + backend merge)
+    grouped: {},
+    categories: [],
     selectedCategory: '__all__',
-    remindAt: null,       // ISO string or null
-    remindMode: 'none',   // 'none' | 'quick' | 'custom' | 'datetime'
+    remindAt: null,
+    remindMode: 'none',          // 'none' | 'quick' | 'custom' | 'datetime'
     selectedCategoryForSave: 'General',
     notifiedKeys: new Set(),
+    activeAlertCount: 0,
+    titleFlashTimer: null,
+    titleFlashOn: false,
   };
 
   const $ = (id) => document.getElementById(id);
-  const cardsEl = $('cards');
-  const emptyEl = $('emptyState');
-  const statusLine = $('statusLine');
-  const viewMeta = $('viewMeta');
-  const listTitle = $('listTitle');
 
-  function showToast(message, isError = false) {
-    const t = $('toast');
-    if (!t) return;
-    t.textContent = message;
-    t.className = 'toast' + (isError ? ' error' : '');
-    t.classList.remove('hidden');
-    clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => t.classList.add('hidden'), 2800);
+  // ── Single consolidated scroll handler ─────────────────────────────────────
+  const nav = document.querySelector('.nav');
+  let _scrollTicking = false;
+  let _lastScrollY = 0;
+  window.addEventListener('scroll', () => {
+    if (_scrollTicking) return;
+    _scrollTicking = true;
+    window.requestAnimationFrame(() => {
+      const scrollY = window.pageYOffset;
+
+      // Nav: add shadow + hide-on-scroll-down (only after 80 px, restore on up)
+      if (nav) {
+        nav.classList.toggle('scrolled', scrollY > 4);
+        if (scrollY > _lastScrollY && scrollY > 80) {
+          nav.classList.add('nav--hidden');
+        } else {
+          nav.classList.remove('nav--hidden');
+        }
+      }
+
+      // Hero soft parallax — only translate the inner content, never hide the section
+      const hero = document.querySelector('.hero-strip');
+      if (hero) {
+        const heroH = hero.offsetHeight;
+        if (scrollY < heroH) {
+          const heroInner = hero.querySelector('.hero-inner');
+          if (heroInner) heroInner.style.transform = 'translateY(' + (scrollY * 0.18) + 'px)';
+        }
+      }
+
+      _lastScrollY = scrollY;
+      _scrollTicking = false;
+    });
+  }, { passive: true });
+
+  // ── Web Audio alarm ─────────────────────────────────────────────────────────
+  let audioCtx = null;
+  let alarmId  = null;
+
+  function getCtx() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
   }
 
+  function unlockAudio() {
+    getCtx();
+    document.removeEventListener('click', unlockAudio);
+  }
+  document.addEventListener('click', unlockAudio);
+
+  /**
+   * Two-tone chime: a rising minor-third interval (A5 → C6) with a soft attack/decay.
+   * Sounds pleasant, noticeable but not jarring.
+   */
+  function playChime() {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [[880, 0, 0.19], [1046.5, 0.23, 0.24]].forEach(([freq, start, dur]) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0, now + start);
+      gain.gain.linearRampToValueAtTime(0.24, now + start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+      osc.start(now + start);
+      osc.stop(now + start + dur + 0.01);
+    });
+  }
+
+  function startAlarm() {
+    if (alarmId !== null) return;
+    playChime();
+    alarmId = setInterval(playChime, 2500);
+    startTitleFlash();
+  }
+
+  function stopAlarm() {
+    if (alarmId !== null) { clearInterval(alarmId); alarmId = null; }
+    stopTitleFlash();
+  }
+
+  // ── Title flash ─────────────────────────────────────────────────────────────
+  function startTitleFlash() {
+    if (state.titleFlashTimer !== null) return;
+    state.titleFlashOn = true;
+    document.title = ALERT_TITLE;
+    state.titleFlashTimer = setInterval(() => {
+      state.titleFlashOn = !state.titleFlashOn;
+      document.title = state.titleFlashOn ? ALERT_TITLE : BASE_TITLE;
+    }, 900);
+  }
+
+  function stopTitleFlash() {
+    if (state.titleFlashTimer !== null) { clearInterval(state.titleFlashTimer); state.titleFlashTimer = null; }
+    document.title = BASE_TITLE;
+  }
+
+  // ── Toast ───────────────────────────────────────────────────────────────────
+  function showToast(msg, isError = false) {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.classList.remove('hidden');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => t.classList.add('hidden'), 2800);
+  }
+
+  // ── Fired-alert localStorage dedup ──────────────────────────────────────────
   function loadFiredAlertKeys() {
     try {
       const raw = localStorage.getItem(FIRED_ALERTS_KEY);
       if (!raw) return new Set();
       const arr = JSON.parse(raw);
       if (!Array.isArray(arr)) return new Set();
-      const now = Date.now();
-      // keep entries for 14 days to avoid unbounded growth; key format id|remindAtIso
+      const now  = Date.now();
       const kept = [];
-      const out = new Set();
+      const out  = new Set();
       for (const item of arr) {
         if (typeof item !== 'string') continue;
         const parts = item.split('|');
-        const ts = parts.length > 1 ? Date.parse(parts.slice(1).join('|')) : NaN;
-        if (!Number.isFinite(ts) || (now - ts) < 14 * 24 * 60 * 60 * 1000) {
-          kept.push(item);
-          out.add(item);
-        }
+        const ts    = parts.length > 1 ? Date.parse(parts.slice(1).join('|')) : NaN;
+        if (!Number.isFinite(ts) || (now - ts) < 14 * 86400000) { kept.push(item); out.add(item); }
       }
-      try { localStorage.setItem(FIRED_ALERTS_KEY, JSON.stringify(kept.slice(-500))); } catch {}
+      try { localStorage.setItem(FIRED_ALERTS_KEY, JSON.stringify(kept.slice(-500))); } catch (_) {}
       return out;
-    } catch { return new Set(); }
+    } catch (_) { return new Set(); }
   }
 
   function persistFiredAlertKeys() {
-    try {
-      const arr = Array.from(state.notifiedKeys).slice(-500);
-      localStorage.setItem(FIRED_ALERTS_KEY, JSON.stringify(arr));
-    } catch { /* ignore */ }
+    try { localStorage.setItem(FIRED_ALERTS_KEY, JSON.stringify([...state.notifiedKeys].slice(-500))); } catch (_) {}
   }
 
   function alertKey(link) {
-    const id = link && link.id ? String(link.id) : '';
-    const ra = link && link.remindAt ? String(link.remindAt) : '';
-    return id + '|' + ra;
+    return String(link && link.id ? link.id : '') + '|' + String(link && link.remindAt ? link.remindAt : '');
   }
 
-  function showInAppAlert(link) {
-    const host = $('alertBannerHost');
+  // ── Notification card ───────────────────────────────────────────────────────
+  function showNotifCard(link) {
+    const host = $('notifStack');
     if (!host) return;
-    const title = (link && (link.title || link.userNote)) || domainFromUrl(link && link.url) || 'Saved link';
-    const category = (link && link.topicTag) || 'General';
-    const url = (link && link.url) || '#';
-    const wrap = document.createElement('div');
-    wrap.className = 'alert-banner';
-    wrap.innerHTML = `
-      <div class="alert-banner-body">
-        <div class="alert-banner-kicker">Reminder due</div>
-        <div class="alert-banner-title">${escapeHtml(title)}</div>
-        <div class="alert-banner-meta">Category: ${escapeHtml(category)}</div>
-      </div>
-      <div class="alert-banner-actions">
-        <a class="action-btn primary" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open</a>
-        <button type="button" class="ghost-btn small-btn" data-dismiss-alert>Dismiss</button>
-      </div>`;
-    const dismiss = () => { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
-    wrap.querySelector('[data-dismiss-alert]').addEventListener('click', dismiss);
-    host.prepend(wrap);
-    // auto-dismiss after 20s
-    setTimeout(dismiss, 20000);
-  }
 
-  async function maybeNotifyBrowser(link) {
-    if (!('Notification' in window)) return;
-    if (Notification.permission !== 'granted') return;
-    const title = 'LinkRet reminder';
-    const linkTitle = (link && (link.title || link.userNote)) || domainFromUrl(link && link.url) || 'Saved link';
+    const title    = (link && (link.title || link.userNote)) || domainFromUrl(link && link.url) || 'Saved link';
     const category = (link && link.topicTag) || 'General';
-    const body = `${linkTitle} (${category})`;
-    const url = (link && link.url) || '/';
-    try {
-      // Prefer service worker notification (works better when installed/PWA)
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, {
-            body,
-            data: { url, linkId: link && link.id, type: 'TIME_BASED' },
-            tag: 'linkret-' + ((link && link.id) || Date.now()),
-            renotify: true,
+    const url      = (link && link.url) || '#';
+    const linkId   = link && link.id ? String(link.id) : null;
+
+    const card = document.createElement('div');
+    card.className = 'notif-card notif-active';
+    card.setAttribute('role', 'alert');
+    card.innerHTML =
+      '<div class="notif-header">' +
+        '<span class="notif-dot" aria-hidden="true"></span>' +
+        '<span class="notif-label">Reminder due</span>' +
+      '</div>' +
+      '<p class="notif-title">' + escHtml(title) + '</p>' +
+      '<p class="notif-meta">' + escHtml(category) + '</p>' +
+      '<div class="notif-actions">' +
+        '<a class="notif-btn open" href="' + escHtml(url) + '" target="_blank" rel="noopener noreferrer">\uD83D\uDD17 Open Link</a>' +
+        '<button type="button" class="notif-btn snooze" data-snooze>Snooze 5m</button>' +
+        '<button type="button" class="notif-btn dismiss" data-dismiss>Dismiss</button>' +
+      '</div>';
+
+    function removeCard() {
+      if (card.parentNode) card.parentNode.removeChild(card);
+      state.activeAlertCount = Math.max(0, state.activeAlertCount - 1);
+      if (state.activeAlertCount === 0) stopAlarm();
+    }
+
+    card.querySelector('.notif-btn.open').addEventListener('click', removeCard);
+
+    card.querySelector('[data-snooze]').addEventListener('click', async () => {
+      const btn = card.querySelector('[data-snooze]');
+      btn.disabled = true; btn.textContent = 'Snoozing…';
+      const newRemindAt = new Date(Date.now() + 5 * 60000).toISOString();
+      if (linkId) {
+        state.notifiedKeys.delete(alertKey(link));
+        persistFiredAlertKeys();
+        try {
+          const updated = await api('/api/links/' + encodeURIComponent(linkId) + '/remind', {
+            method: 'PATCH', body: JSON.stringify({ remindAt: newRemindAt }),
           });
-          return;
+          const idx = state.links.findIndex((l) => l && String(l.id) === linkId);
+          if (idx !== -1) state.links[idx] = { ...state.links[idx], ...updated };
+        } catch (_) {
+          const idx = state.links.findIndex((l) => l && String(l.id) === linkId);
+          if (idx !== -1) state.links[idx] = { ...state.links[idx], remindAt: newRemindAt };
         }
       }
-    } catch (_) { /* fall through */ }
-    try {
-      const n = new Notification(title, { body, tag: 'linkret-' + ((link && link.id) || Date.now()) });
-      n.onclick = () => { try { window.focus(); } catch {} window.open(url, '_blank', 'noopener'); };
-    } catch (_) { /* ignore */ }
+      removeCard();
+      showToast('Snoozed for 5 minutes.');
+    });
+
+    card.querySelector('[data-dismiss]').addEventListener('click', removeCard);
+
+    state.activeAlertCount++;
+    host.prepend(card);
+    setTimeout(() => { if (card.parentNode) removeCard(); }, 30000);
   }
 
-  async function maybeRequestNotificationPermission() {
-    if (!('Notification' in window)) return;
-    if (Notification.permission === 'default') {
-      try { await Notification.requestPermission(); } catch { /* ignore */ }
-    }
-  }
-
+  // ── 5-second due-link polling ───────────────────────────────────────────────
   function checkDueAlerts() {
-    if (!Array.isArray(state.links) || state.links.length === 0) return;
-    const now = Date.now();
+    if (!state.links.length) return;
+    const now    = Date.now();
+    let   fired  = false;
     for (const link of state.links) {
       if (!link || !link.remindAt) continue;
-      if (link.status && String(link.status).toUpperCase() !== 'ACTIVE') continue;
+      if (String(link.status || '').toUpperCase() !== 'ACTIVE') continue;
       const dueMs = Date.parse(link.remindAt);
-      if (!Number.isFinite(dueMs)) continue;
-      if (dueMs > now) continue;
+      if (!Number.isFinite(dueMs) || dueMs > now) continue;
       const key = alertKey(link);
       if (state.notifiedKeys.has(key)) continue;
       state.notifiedKeys.add(key);
       persistFiredAlertKeys();
-      showInAppAlert(link);
-      // fire OS/browser notification if permitted
-      maybeNotifyBrowser(link);
+      showNotifCard(link);
+      fired = true;
     }
+    if (fired) startAlarm();
   }
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  // ── Escape helper ────────────────────────────────────────────────────────────
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  // ── Formatting helpers ───────────────────────────────────────────────────────
   function domainFromUrl(url) {
-    try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url || ''; }
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return url || ''; }
   }
-
   function platformLabel(p) {
     const v = (p || 'web').toLowerCase();
-    if (v === 'youtube') return 'YouTube';
-    if (v === 'instagram') return 'Instagram';
-    return 'Web';
+    return v === 'youtube' ? 'YouTube' : v === 'instagram' ? 'Instagram' : 'Web';
   }
-
   function platformIcon(p) {
     const v = (p || 'web').toLowerCase();
-    if (v === 'youtube') return 'YT';
-    if (v === 'instagram') return 'IG';
-    return 'WEB';
+    return v === 'youtube' ? 'YT' : v === 'instagram' ? 'IG' : 'WEB';
   }
-
   function fmtDuration(mins) {
-    if (mins === null || mins === undefined) return null;
     const n = Number(mins);
-    if (!Number.isFinite(n)) return null;
-    return n + ' min';
+    return Number.isFinite(n) ? n + ' min' : null;
   }
-
   function fmtDate(iso) {
     if (!iso) return '';
     try {
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return '';
       return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    } catch { return ''; }
+    } catch (_) { return ''; }
   }
-
-  function toLocalDateTimeInputValue(date) {
+  function toLDTIV(date) {   // toLocalDateTimeInputValue
     const d = new Date(date);
     d.setSeconds(0, 0);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+           'T' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
-  function normalizeCategory(name) {
-    const trimmed = String(name || '').trim().replace(/\s+/g, ' ');
-    if (!trimmed) return '';
-    return trimmed.slice(0, 40);
+  // ── Category helpers ─────────────────────────────────────────────────────────
+  function normCat(name) {
+    const t = String(name || '').trim().replace(/\s+/g, ' ');
+    return t ? t.slice(0, 40) : '';
   }
+  function catKey(name) { return normCat(name).toLowerCase(); }
 
-  function categoryKey(name) {
-    return normalizeCategory(name).toLowerCase();
-  }
-
-  function loadCategoriesFromStorage() {
+  function loadCatsFromStorage() {
     try {
-      const raw = localStorage.getItem(CATEGORIES_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      const out = [];
-      const seen = new Set();
-      for (const item of parsed) {
-        const name = normalizeCategory(item);
-        const key = categoryKey(name);
-        if (!name || seen.has(key)) continue;
-        seen.add(key);
-        out.push(name);
-      }
+      const arr = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || '[]');
+      if (!Array.isArray(arr)) return [];
+      const out = [], seen = new Set();
+      for (const item of arr) { const n = normCat(item), k = catKey(n); if (n && !seen.has(k)) { seen.add(k); out.push(n); } }
       return out;
-    } catch {
-      return [];
-    }
+    } catch (_) { return []; }
   }
-
-  function saveCategoriesToStorage() {
-    try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(state.categories)); } catch { /* ignore */ }
+  function saveCatsToStorage() {
+    try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(state.categories)); } catch (_) {}
   }
-
-  function mergeCategories(...lists) {
-    const out = [];
-    const seen = new Set();
-    for (const list of lists) {
-      for (const item of (list || [])) {
-        const name = normalizeCategory(item);
-        const key = categoryKey(name);
-        if (!name || seen.has(key)) continue;
-        seen.add(key);
-        out.push(name);
-      }
+  function mergeCats(...lists) {
+    const out = [], seen = new Set();
+    for (const list of lists) for (const item of (list || [])) {
+      const n = normCat(item), k = catKey(n);
+      if (n && !seen.has(k)) { seen.add(k); out.push(n); }
     }
     return out;
   }
-
-  function setCategoriesFromSources(extra = []) {
+  function setCatsFromSources(extra = []) {
     const fromLinks = state.links.map((l) => l && l.topicTag).filter(Boolean);
-    state.categories = mergeCategories(loadCategoriesFromStorage(), fromLinks, extra);
-    if (!state.categories.length) {
-      // start empty is fine, but having General as a friendly default helps saving; do not force-create unless useful
-      state.categories = [];
-    }
-    if (state.selectedCategory !== '__all__' && !state.categories.some((c) => categoryKey(c) === categoryKey(state.selectedCategory))) {
+    state.categories = mergeCats(loadCatsFromStorage(), fromLinks, extra);
+    if (state.selectedCategory !== '__all__' &&
+        !state.categories.some((c) => catKey(c) === catKey(state.selectedCategory))) {
       state.selectedCategory = '__all__';
     }
-    if (!state.categories.some((c) => categoryKey(c) === categoryKey(state.selectedCategoryForSave))) {
+    if (!state.categories.some((c) => catKey(c) === catKey(state.selectedCategoryForSave))) {
       state.selectedCategoryForSave = state.categories[0] || 'General';
     }
-    saveCategoriesToStorage();
+    saveCatsToStorage();
+  }
+  function addCat(name) {
+    const n = normCat(name); if (!n) return null;
+    const existing = state.categories.find((c) => catKey(c) === catKey(n));
+    if (existing) return existing;
+    state.categories.push(n); saveCatsToStorage(); return n;
   }
 
-  function addCategory(name) {
-    const normalized = normalizeCategory(name);
-    if (!normalized) return null;
-    const exists = state.categories.find((c) => categoryKey(c) === categoryKey(normalized));
-    if (exists) return exists;
-    state.categories.push(normalized);
-    saveCategoriesToStorage();
-    return normalized;
-  }
-
-  async function api(path, options = {}) {
-    const res = await fetch(path, {
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      ...options,
-    });
+  // ── API helper ───────────────────────────────────────────────────────────────
+  async function api(path, opts = {}) {
+    const res  = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }, ...opts });
     const text = await res.text();
     let data = null;
-    if (text) {
-      try { data = JSON.parse(text); } catch { data = text; }
-    }
+    if (text) { try { data = JSON.parse(text); } catch (_) { data = text; } }
     if (!res.ok) {
-      const msg = (data && data.message) || (typeof data === 'string' ? data : null) || ('Request failed (' + res.status + ')');
-      const err = new Error(msg);
-      err.status = res.status;
-      err.data = data;
-      throw err;
+      const msg = (data && data.message) || (typeof data === 'string' ? data : null) || ('Error ' + res.status);
+      const err = new Error(msg); err.status = res.status; err.data = data; throw err;
     }
     return data;
   }
 
+  // ── Data ─────────────────────────────────────────────────────────────────────
   function flattenGrouped(grouped) {
-    const entries = Object.entries(grouped || {});
     const all = [];
-    for (const [topic, items] of entries) {
-      for (const item of (items || [])) {
-        all.push({ ...item, topicTag: item.topicTag || topic || 'General' });
-      }
+    for (const [topic, items] of Object.entries(grouped || {})) {
+      for (const item of (items || [])) all.push({ ...item, topicTag: item.topicTag || topic || 'General' });
     }
-    // newest first (API already does, but keep stable)
-    all.sort((a, b) => {
-      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return tb - ta;
-    });
-    return all;
+    return all.sort((a, b) => (new Date(b.createdAt || 0)) - (new Date(a.createdAt || 0)));
   }
 
-  function getVisibleLinks() {
+  function getVisible() {
     if (state.selectedCategory === '__all__') return state.links;
-    const key = categoryKey(state.selectedCategory);
-    return state.links.filter((l) => categoryKey(l.topicTag || 'General') === key);
+    const k = catKey(state.selectedCategory);
+    return state.links.filter((l) => catKey(l.topicTag || 'General') === k);
   }
 
-  function renderCategoryChips() {
-    const container = $('categoryChips');
-    if (!container) return;
-    const cats = state.categories;
+  // ── Render: category chips ────────────────────────────────────────────────────
+  function renderCatChips() {
+    const c = $('categoryChips');
+    if (!c) return;
     const allActive = state.selectedCategory === '__all__';
-    let html = `<button class="chip ${allActive ? 'active' : ''}" data-category="__all__">All</button>`;
-    html += cats.map((cat) => {
-      const active = !allActive && categoryKey(state.selectedCategory) === categoryKey(cat);
-      return `<button class="chip ${active ? 'active' : ''}" data-category="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+    let html = '<button class="cat-chip' + (allActive ? ' active' : '') + '" data-category="__all__" role="tab" aria-selected="' + allActive + '">All</button>';
+    html += state.categories.map((cat) => {
+      const a = !allActive && catKey(state.selectedCategory) === catKey(cat);
+      return '<button class="cat-chip' + (a ? ' active' : '') + '" data-category="' + escHtml(cat) + '" role="tab" aria-selected="' + a + '">' + escHtml(cat) + '</button>';
     }).join('');
-    html += `<button class="chip chip-add" id="addCategoryBtn" type="button" title="Create a category">+ Category</button>`;
-    container.innerHTML = html;
-    container.querySelectorAll('[data-category]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedCategory = btn.getAttribute('data-category') || '__all__';
-        renderCategoryChips();
-        renderLinks();
-      });
+    html += '<button class="cat-chip cat-add" id="addCategoryBtn" type="button" title="Add category" aria-label="Add category">' +
+            '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' +
+            'Category</button>';
+    c.innerHTML = html;
+    c.querySelectorAll('[data-category]').forEach((btn) => {
+      btn.addEventListener('click', () => { state.selectedCategory = btn.dataset.category || '__all__'; renderCatChips(); renderLinks(); });
     });
     const addBtn = $('addCategoryBtn');
-    if (addBtn) addBtn.addEventListener('click', toggleNewCategoryRow);
+    if (addBtn) addBtn.addEventListener('click', toggleNewCatRow);
   }
 
-  function toggleNewCategoryRow(forceShow) {
-    const row = $('newCategoryRow');
+  function toggleNewCatRow(force) {
+    const row   = $('newCategoryRow');
     const input = $('newCategoryInput');
     if (!row) return;
-    const show = typeof forceShow === 'boolean' ? forceShow : row.classList.contains('hidden');
+    const show = typeof force === 'boolean' ? force : row.classList.contains('hidden');
     row.classList.toggle('hidden', !show);
     if (show && input) { input.value = ''; input.focus(); }
   }
 
-  function createCategoryFromMainInput() {
+  function createCatFromMainInput() {
     const input = $('newCategoryInput');
-    const name = normalizeCategory(input ? input.value : '');
+    const name  = normCat(input ? input.value : '');
     if (!name) { showToast('Type a category name first.', true); if (input) input.focus(); return; }
-    const created = addCategory(name);
+    const created = addCat(name);
     state.selectedCategory = created || name;
-    toggleNewCategoryRow(false);
-    renderCategoryChips();
-    renderCategoryPicker();
-    renderLinks();
+    toggleNewCatRow(false);
+    renderCatChips(); renderCatPicker(); renderLinks();
     showToast('Category added: ' + (created || name));
   }
 
+  // ── Render: link cards ────────────────────────────────────────────────────────
   function cardHtml(link) {
     const platform = (link.platform || 'web').toLowerCase();
-    const title = link.title || link.userNote || domainFromUrl(link.url) || 'Saved link';
-    const thumb = link.thumbnailUrl
-      ? `<img class="thumb" src="${escapeHtml(link.thumbnailUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\\'thumb placeholder\\'>${escapeHtml(platformIcon(platform))}</div>'" />`
-      : `<div class="thumb placeholder">${escapeHtml(platformIcon(platform))}</div>`;
-    const duration = fmtDuration(link.estDurationMins);
-    const remind = link.remindAt
-      ? `<span class="badge alert-badge">Alert: ${escapeHtml(fmtDate(link.remindAt))}</span>`
-      : '';
-    const note = link.userNote ? `<p class="card-note">${escapeHtml(link.userNote)}</p>` : '';
-    const topic = link.topicTag ? `<span class="badge">${escapeHtml(link.topicTag)}</span>` : `<span class="badge">General</span>`;
-    const durationBadge = duration ? `<span class="badge duration">${escapeHtml(duration)}</span>` : '';
+    const title    = link.title || link.userNote || domainFromUrl(link.url) || 'Saved link';
+    const dur      = fmtDuration(link.estDurationMins);
 
-    return `
-      <article class="link-card" data-id="${escapeHtml(link.id)}">
-        <div class="card-main">
-          ${thumb}
-          <div class="card-body">
-            <div class="badges">
-              <span class="badge platform-${escapeHtml(platform)}">${escapeHtml(platformLabel(platform))}</span>
-              ${topic}
-              ${durationBadge}
-              ${remind}
-            </div>
-            <h3 class="card-title"><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a></h3>
-            <p class="card-url">${escapeHtml(domainFromUrl(link.url))} &middot; <span class="muted">${escapeHtml(link.url)}</span></p>
-            ${note}
-          </div>
-        </div>
-        <div class="card-actions">
-          <a class="action-btn primary" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">Open</a>
-          <button class="action-btn done" data-action="done" data-id="${escapeHtml(link.id)}">Done</button>
-          <button class="action-btn danger" data-action="delete" data-id="${escapeHtml(link.id)}">Delete</button>
-        </div>
-      </article>`;
+    // Build thumbnail: use link.thumbnailUrl if present, otherwise a styled SVG placeholder
+    const category = link.topicTag || 'General';
+
+    function makePlaceholder(plt, cat) {
+      return '<div class="card-thumb-wrap">' +
+        '<div class="card-thumb-placeholder platform-' + escHtml(plt) + '">' +
+          '<div class="ctp-inner">' +
+            '<span class="ctp-icon" aria-hidden="true">' + escHtml(platformIcon(plt)) + '</span>' +
+            '<span class="ctp-label">' + escHtml(cat) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    const thumbHtml = link.thumbnailUrl
+      ? '<div class="card-thumb-wrap"><img class="card-thumb" src="' + escHtml(link.thumbnailUrl) +
+          '" alt="" loading="lazy" decoding="async"' +
+          ' onerror="this.closest(\'.card-thumb-wrap\').outerHTML=' +
+            "'" + escHtml(makePlaceholder(platform, category)) + "'" +
+          '" /></div>'
+      : makePlaceholder(platform, category);
+
+    const alertBadge = link.remindAt
+      ? '<span class="badge badge-alert">\uD83D\uDD14 ' + escHtml(fmtDate(link.remindAt)) + '</span>' : '';
+    const durBadge = dur ? '<span class="badge badge-duration">' + escHtml(dur) + '</span>' : '';
+    const noteBit = link.userNote ? '<p class="card-note">' + escHtml(link.userNote) + '</p>' : '';
+
+    return '<article class="link-card" data-id="' + escHtml(link.id) + '">' +
+      thumbHtml +
+      '<div class="card-body">' +
+        '<div class="badge-row">' +
+          '<span class="badge badge-platform platform-' + escHtml(platform) + '">' + escHtml(platformLabel(platform)) + '</span>' +
+          '<span class="badge badge-category">' + escHtml(link.topicTag || 'General') + '</span>' +
+          durBadge + alertBadge +
+        '</div>' +
+        '<h3 class="card-title"><a href="' + escHtml(link.url) + '" target="_blank" rel="noopener noreferrer">' + escHtml(title) + '</a></h3>' +
+        '<p class="card-domain">' + escHtml(domainFromUrl(link.url)) + '</p>' +
+        noteBit +
+      '</div>' +
+      '<div class="card-actions">' +
+        '<a class="card-btn open" href="' + escHtml(link.url) + '" target="_blank" rel="noopener noreferrer">Open</a>' +
+        '<button class="card-btn done"   data-action="done"   data-id="' + escHtml(link.id) + '">Done</button>' +
+        '<button class="card-btn delete" data-action="delete" data-id="' + escHtml(link.id) + '">Delete</button>' +
+      '</div>' +
+    '</article>';
   }
 
   function renderLinks() {
-    const visible = getVisibleLinks();
+    const visible  = getVisible();
     const allCount = state.links.length;
-    if (listTitle) {
-      listTitle.textContent = state.selectedCategory === '__all__'
-        ? 'All links'
-        : state.selectedCategory;
-    }
-    if (viewMeta) {
-      viewMeta.textContent = allCount + ' saved';
-    }
+    const listTitle = $('listTitle');
+    const statusLine = $('statusLine');
+    const viewMeta  = $('viewMeta');
+    const cardsEl   = $('cards');
+    const emptyEl   = $('emptyState');
+
+    if (listTitle)  listTitle.textContent = state.selectedCategory === '__all__' ? 'All links' : state.selectedCategory;
+    if (viewMeta)   viewMeta.textContent  = allCount + ' saved';
+    // Update hero stat
+    const heroStat = document.getElementById('heroStatCount');
+    if (heroStat) heroStat.textContent = allCount;
     if (statusLine) {
-      if (allCount === 0) statusLine.textContent = 'No saved links yet.';
-      else if (state.selectedCategory === '__all__') statusLine.textContent = `Showing all ${allCount} link${allCount === 1 ? '' : 's'}.`;
-      else statusLine.textContent = `Showing ${visible.length} of ${allCount} link${allCount === 1 ? '' : 's'} in "${state.selectedCategory}".`;
+      if (!allCount) statusLine.textContent = 'No links saved yet.';
+      else if (state.selectedCategory === '__all__') statusLine.textContent = 'Showing all ' + allCount + ' link' + (allCount === 1 ? '' : 's') + '.';
+      else statusLine.textContent = visible.length + ' of ' + allCount + ' in "' + state.selectedCategory + '"';
     }
     if (!cardsEl) return;
-    if (visible.length === 0) {
+    if (!visible.length) {
       cardsEl.innerHTML = '';
       if (emptyEl) {
         emptyEl.classList.remove('hidden');
-        const h = emptyEl.querySelector('h3');
-        const p = emptyEl.querySelector('p');
+        const h = emptyEl.querySelector('.empty-title');
+        const p = emptyEl.querySelector('.empty-body');
         if (state.selectedCategory === '__all__') {
           if (h) h.textContent = 'No links yet';
-          if (p) p.innerHTML = 'Tap <strong>+</strong> to save a link. It will appear right here.';
+          if (p) p.innerHTML = 'Tap <strong>+ Save Link</strong> to begin.';
         } else {
-          if (h) h.textContent = 'No links in this category';
-          if (p) p.innerHTML = `No links in <strong>${escapeHtml(state.selectedCategory)}</strong> yet. Save one with <strong>+</strong>.`;
+          if (h) h.textContent = 'Nothing in this category';
+          if (p) p.innerHTML = 'No links in <strong>' + escHtml(state.selectedCategory) + '</strong>. Save one with <strong>+ Save Link</strong>.';
         }
       }
       return;
@@ -438,276 +496,183 @@
   }
 
   async function loadLinks() {
-    if (statusLine) statusLine.textContent = 'Loading...';
-    if (cardsEl) cardsEl.innerHTML = '';
-    if (emptyEl) emptyEl.classList.add('hidden');
+    const statusLine = $('statusLine');
+    const cardsEl    = $('cards');
+    const emptyEl    = $('emptyState');
+    if (statusLine) statusLine.textContent = 'Loading…';
+    if (cardsEl)    cardsEl.innerHTML = '';
+    if (emptyEl)    emptyEl.classList.add('hidden');
     try {
-      const grouped = await api('/api/links/library');
-      state.grouped = (grouped && typeof grouped === 'object') ? grouped : {};
-      state.links = flattenGrouped(state.grouped);
-      setCategoriesFromSources(Object.keys(state.grouped || {}));
-      renderCategoryChips();
-      renderLinks();
-      checkDueAlerts();
+      const grouped  = await api('/api/links/library');
+      state.grouped  = typeof grouped === 'object' && grouped ? grouped : {};
+      state.links    = flattenGrouped(state.grouped);
+      setCatsFromSources(Object.keys(state.grouped));
+      renderCatChips(); renderLinks(); checkDueAlerts();
     } catch (err) {
       if (statusLine) statusLine.textContent = 'Could not load links.';
-      if (cardsEl) cardsEl.innerHTML = `<div class="form-error">Failed to load: ${escapeHtml(err.message)}</div>`;
+      if (cardsEl)    cardsEl.innerHTML = '<p class="form-error">Failed: ' + escHtml(err.message) + '</p>';
     }
   }
 
-  // ---------- Category picker in modal ----------
-  function renderCategoryPicker() {
-    const container = $('categoryPicker');
-    if (!container) return;
-    const cats = mergeCategories(['General'], state.categories);
-    // ensure selected exists
-    if (!cats.some((c) => categoryKey(c) === categoryKey(state.selectedCategoryForSave))) {
-      state.selectedCategoryForSave = cats[0] || 'General';
-    }
-    container.innerHTML = cats.map((cat) => {
-      const active = categoryKey(state.selectedCategoryForSave) === categoryKey(cat);
-      return `<button type="button" class="chip ${active ? 'active' : ''}" data-pick-category="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+  // ── Category picker inside add modal ─────────────────────────────────────────
+  function renderCatPicker() {
+    const c = $('categoryPicker');
+    if (!c) return;
+    const cats = mergeCats(['General'], state.categories);
+    if (!cats.some((x) => catKey(x) === catKey(state.selectedCategoryForSave))) state.selectedCategoryForSave = cats[0] || 'General';
+    c.innerHTML = cats.map((cat) => {
+      const a = catKey(state.selectedCategoryForSave) === catKey(cat);
+      return '<button type="button" class="cat-chip' + (a ? ' active' : '') + '" data-pick="' + escHtml(cat) + '">' + escHtml(cat) + '</button>';
     }).join('');
-    container.querySelectorAll('[data-pick-category]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedCategoryForSave = btn.getAttribute('data-pick-category') || 'General';
-        renderCategoryPicker();
-      });
+    c.querySelectorAll('[data-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => { state.selectedCategoryForSave = btn.dataset.pick || 'General'; renderCatPicker(); });
     });
     const hint = $('categoryHint');
-    if (hint) hint.textContent = `Selected: ${state.selectedCategoryForSave}`;
+    if (hint) hint.textContent = 'Selected: ' + state.selectedCategoryForSave;
   }
 
-  function useNewCategoryFromModal() {
+  function useNewCatFromModal() {
     const input = $('newCategoryInline');
-    const name = normalizeCategory(input ? input.value : '');
+    const name  = normCat(input ? input.value : '');
     if (!name) { showToast('Type a category name first.', true); if (input) input.focus(); return; }
-    const created = addCategory(name) || name;
+    const created = addCat(name) || name;
     state.selectedCategoryForSave = created;
     if (input) input.value = '';
-    renderCategoryChips();
-    renderCategoryPicker();
+    renderCatChips(); renderCatPicker();
     showToast('Category selected: ' + created);
   }
 
-  // ---------- Modal / reminder logic ----------
-  function openModal(id) { const el = $(id); if (el) el.classList.remove('hidden'); }
+  // ── Modal helpers ────────────────────────────────────────────────────────────
+  function openModal(id)  { const el = $(id); if (el) el.classList.remove('hidden'); }
   function closeModal(id) { const el = $(id); if (el) el.classList.add('hidden'); }
 
+  // ── Remind preview ────────────────────────────────────────────────────────────
   function updateRemindPreview() {
-    const preview = $('remindPreview');
-    if (!preview) return;
-    if (!state.remindAt) {
-      preview.textContent = 'No alert \u2014 saved to your list.';
-      preview.className = 'remind-preview muted';
-      return;
-    }
+    const p = $('remindPreview');
+    if (!p) return;
+    if (!state.remindAt) { p.textContent = 'No alert \u2014 saved to Library.'; p.className = 'remind-chip'; return; }
     const label = fmtDate(state.remindAt);
-    if (!label) {
-      preview.textContent = 'Alert time is invalid. Pick another time.';
-      preview.className = 'remind-preview error';
-      return;
+    if (!label) { p.textContent = 'Invalid time \u2014 pick another.'; p.className = 'remind-chip error'; return; }
+    if (new Date(state.remindAt).getTime() <= Date.now()) {
+      p.textContent = '\u23F0 ' + label + ' (past \u2014 pick a future time)'; p.className = 'remind-chip warn'; return;
     }
-    const d = new Date(state.remindAt);
-    if (d.getTime() <= Date.now()) {
-      preview.textContent = 'Alert set for: ' + label + ' (this time has passed \u2014 pick a future time).';
-      preview.className = 'remind-preview warn';
-      return;
-    }
-    preview.textContent = 'Alert set for: ' + label;
-    preview.className = 'remind-preview ok';
+    p.textContent = '\u23F0 ' + label; p.className = 'remind-chip ok';
   }
 
   function setNoAlert() {
-    state.remindAt = null;
-    state.remindMode = 'none';
-    document.querySelectorAll('.timer-chip').forEach((btn) => btn.classList.toggle('active', btn.dataset.timer === 'none'));
-    const dt = $('remindAtInput');
-    if (dt) dt.value = '';
-    const cv = $('customTimerValue');
-    if (cv) cv.value = '';
+    state.remindAt = null; state.remindMode = 'none';
+    document.querySelectorAll('.timer-chip').forEach((b) => b.classList.toggle('active', b.dataset.timer === 'none'));
+    const dt = $('remindAtInput'); if (dt) dt.value = '';
+    const cv = $('customTimerValue'); if (cv) cv.value = '';
     updateRemindPreview();
   }
 
   function setQuickTimer(minutes) {
     const mins = Number(minutes);
     if (!Number.isFinite(mins) || mins <= 0) return;
-    maybeRequestNotificationPermission();
-    const d = new Date(Date.now() + mins * 60 * 1000);
-    state.remindAt = d.toISOString();
-    state.remindMode = 'quick';
-    document.querySelectorAll('.timer-chip').forEach((btn) => {
-      const t = btn.dataset.timer;
-      btn.classList.toggle('active', t !== 'none' && t !== 'tomorrow' && Number(t) === mins);
+    const d = new Date(Date.now() + mins * 60000);
+    state.remindAt = d.toISOString(); state.remindMode = 'quick';
+    document.querySelectorAll('.timer-chip').forEach((b) => {
+      const t = b.dataset.timer;
+      b.classList.toggle('active', t !== 'none' && t !== 'tomorrow' && Number(t) === mins);
     });
-    const dt = $('remindAtInput');
-    if (dt) dt.value = toLocalDateTimeInputValue(d);
+    const dt = $('remindAtInput'); if (dt) dt.value = toLDTIV(d);
     updateRemindPreview();
   }
 
   function setTomorrowMorning() {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(9, 0, 0, 0);
-    state.remindAt = d.toISOString();
-    state.remindMode = 'quick';
-    document.querySelectorAll('.timer-chip').forEach((btn) => btn.classList.toggle('active', btn.dataset.timer === 'tomorrow'));
-    const dt = $('remindAtInput');
-    if (dt) dt.value = toLocalDateTimeInputValue(d);
+    const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+    state.remindAt = d.toISOString(); state.remindMode = 'quick';
+    document.querySelectorAll('.timer-chip').forEach((b) => b.classList.toggle('active', b.dataset.timer === 'tomorrow'));
+    const dt = $('remindAtInput'); if (dt) dt.value = toLDTIV(d);
     updateRemindPreview();
   }
 
   function applyCustomTimerAuto() {
-    const valEl = $('customTimerValue');
-    const unitEl = $('customTimerUnit');
+    const valEl = $('customTimerValue'), unitEl = $('customTimerUnit');
     const raw = valEl ? Number(valEl.value) : NaN;
     if (!valEl || valEl.value === '' || !Number.isFinite(raw) || raw <= 0) {
-      // if user cleared it and mode was custom, revert to no alert preview (but don't fight other modes)
       if (state.remindMode === 'custom') {
-        state.remindAt = null;
-        state.remindMode = 'none';
-        document.querySelectorAll('.timer-chip').forEach((btn) => btn.classList.toggle('active', btn.dataset.timer === 'none'));
-        const dt = $('remindAtInput');
-        if (dt) dt.value = '';
+        state.remindAt = null; state.remindMode = 'none';
+        document.querySelectorAll('.timer-chip').forEach((b) => b.classList.toggle('active', b.dataset.timer === 'none'));
+        const dt = $('remindAtInput'); if (dt) dt.value = '';
         updateRemindPreview();
       }
       return;
     }
-    const unit = unitEl ? unitEl.value : 'minutes';
-    const minutes = unit === 'hours' ? raw * 60 : raw;
-    if (minutes > 60 * 24 * 30) {
-      showToast('Custom timer is too large (max 30 days).', true);
-      return;
-    }
-    const d = new Date(Date.now() + minutes * 60 * 1000);
-    state.remindAt = d.toISOString();
-    state.remindMode = 'custom';
-    document.querySelectorAll('.timer-chip').forEach((btn) => btn.classList.toggle('active', false));
-    const dt = $('remindAtInput');
-    if (dt) dt.value = toLocalDateTimeInputValue(d);
-    maybeRequestNotificationPermission();
+    const mins = (unitEl && unitEl.value === 'hours') ? raw * 60 : raw;
+    if (mins > 60 * 24 * 30) { showToast('Max 30 days.', true); return; }
+    const d = new Date(Date.now() + mins * 60000);
+    state.remindAt = d.toISOString(); state.remindMode = 'custom';
+    document.querySelectorAll('.timer-chip').forEach((b) => b.classList.toggle('active', false));
+    const dt = $('remindAtInput'); if (dt) dt.value = toLDTIV(d);
     updateRemindPreview();
   }
 
   function applyDateTimePicker() {
     const dt = $('remindAtInput');
-    if (!dt || !dt.value) {
-      if (state.remindMode === 'datetime') setNoAlert();
-      return;
-    }
-    const d = new Date(dt.value); // local time
-    if (Number.isNaN(d.getTime())) {
-      state.remindAt = null;
-      state.remindMode = 'datetime';
-      updateRemindPreview();
-      return;
-    }
-    state.remindAt = d.toISOString();
-    state.remindMode = 'datetime';
-    document.querySelectorAll('.timer-chip').forEach((btn) => btn.classList.toggle('active', false));
-    maybeRequestNotificationPermission();
+    if (!dt || !dt.value) { if (state.remindMode === 'datetime') setNoAlert(); return; }
+    const d = new Date(dt.value);
+    if (Number.isNaN(d.getTime())) { state.remindAt = null; state.remindMode = 'datetime'; updateRemindPreview(); return; }
+    state.remindAt = d.toISOString(); state.remindMode = 'datetime';
+    document.querySelectorAll('.timer-chip').forEach((b) => b.classList.toggle('active', false));
     updateRemindPreview();
   }
 
+  // ── Add modal ─────────────────────────────────────────────────────────────────
   function openAddModal(prefill) {
-    const errEl = $('addError');
-    if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
-    const urlInput = $('urlInput');
-    const noteInput = $('noteInput');
-    if (urlInput) urlInput.value = (prefill && prefill.url) || '';
+    const errEl = $('addError'), urlInput = $('urlInput'), noteInput = $('noteInput');
+    if (errEl)    { errEl.classList.add('hidden'); errEl.textContent = ''; }
+    if (urlInput)  urlInput.value  = (prefill && prefill.url)  || '';
     if (noteInput) noteInput.value = (prefill && prefill.note) || '';
-
-    // default category: current filter if specific, else General/first
-    if (state.selectedCategory && state.selectedCategory !== '__all__') {
-      state.selectedCategoryForSave = state.selectedCategory;
-    } else if (!state.categories.some((c) => categoryKey(c) === categoryKey(state.selectedCategoryForSave))) {
-      state.selectedCategoryForSave = state.categories[0] || 'General';
-    }
-    renderCategoryPicker();
-    const newCat = $('newCategoryInline');
-    if (newCat) newCat.value = '';
-
+    if (state.selectedCategory !== '__all__') state.selectedCategoryForSave = state.selectedCategory;
+    else if (!state.categories.some((c) => catKey(c) === catKey(state.selectedCategoryForSave))) state.selectedCategoryForSave = state.categories[0] || 'General';
+    renderCatPicker();
+    const nc = $('newCategoryInline'); if (nc) nc.value = '';
     setNoAlert();
-    // For shared links, default to a gentle 1-hour reminder (user can change/clear).
-    if (prefill && prefill.url) {
-      setQuickTimer(60);
-    }
+    if (prefill && prefill.url) setQuickTimer(60);
     openModal('addModal');
-    setTimeout(() => {
-      const target = (urlInput && urlInput.value) ? noteInput : urlInput;
-      if (target && typeof target.focus === 'function') target.focus();
-    }, 50);
+    setTimeout(() => { const target = (urlInput && urlInput.value) ? noteInput : urlInput; if (target) target.focus(); }, 50);
   }
 
   async function submitAddForm(e) {
     e.preventDefault();
-    const errEl = $('addError');
+    const errEl = $('addError'), urlInput = $('urlInput'), noteInput = $('noteInput');
     if (errEl) errEl.classList.add('hidden');
-    const urlInput = $('urlInput');
-    const noteInput = $('noteInput');
     const url = urlInput ? urlInput.value.trim() : '';
     const userNote = noteInput ? noteInput.value.trim() : '';
-    if (!url) {
-      if (errEl) { errEl.textContent = 'URL is required.'; errEl.classList.remove('hidden'); }
-      if (urlInput) urlInput.focus();
-      return;
-    }
+    if (!url) { if (errEl) { errEl.textContent = 'URL is required.'; errEl.classList.remove('hidden'); } if (urlInput) urlInput.focus(); return; }
 
-    // if user typed a new category but didn't click Use, take it as the category
     const inlineCat = $('newCategoryInline');
-    const inlineName = normalizeCategory(inlineCat ? inlineCat.value : '');
-    let chosenCategory = normalizeCategory(state.selectedCategoryForSave) || 'General';
-    if (inlineName) {
-      chosenCategory = addCategory(inlineName) || inlineName;
-      state.selectedCategoryForSave = chosenCategory;
-    }
-    // ensure category is persisted in list
-    addCategory(chosenCategory);
+    const inlineName = normCat(inlineCat ? inlineCat.value : '');
+    let chosen = normCat(state.selectedCategoryForSave) || 'General';
+    if (inlineName) { chosen = addCat(inlineName) || inlineName; state.selectedCategoryForSave = chosen; }
+    addCat(chosen);
 
-    // sync datetime if typed but not emitted
-    if ($('remindAtInput') && $('remindAtInput').value && state.remindMode === 'none') {
-      applyDateTimePicker();
-    }
-    // sync custom timer if typed
-    if ($('customTimerValue') && $('customTimerValue').value && state.remindMode !== 'datetime' && state.remindMode !== 'quick') {
-      applyCustomTimerAuto();
-    }
+    if ($('remindAtInput') && $('remindAtInput').value && state.remindMode === 'none') applyDateTimePicker();
+    if ($('customTimerValue') && $('customTimerValue').value && state.remindMode !== 'datetime' && state.remindMode !== 'quick') applyCustomTimerAuto();
 
     if (state.remindAt) {
       const d = new Date(state.remindAt);
-      if (Number.isNaN(d.getTime())) {
-        if (errEl) { errEl.textContent = 'Reminder time is invalid.'; errEl.classList.remove('hidden'); }
-        return;
-      }
-      if (d.getTime() <= Date.now() - 60 * 1000) {
-        if (errEl) { errEl.textContent = 'Please pick a future date/time for the alert.'; errEl.classList.remove('hidden'); }
-        return;
-      }
+      if (Number.isNaN(d.getTime())) { if (errEl) { errEl.textContent = 'Reminder time is invalid.'; errEl.classList.remove('hidden'); } return; }
+      if (d.getTime() <= Date.now() - 60000) { if (errEl) { errEl.textContent = 'Pick a future time for the alert.'; errEl.classList.remove('hidden'); } return; }
     }
 
     const saveBtn = $('saveBtn');
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
     try {
-      const payload = { url, topicTag: chosenCategory };
+      const payload = { url, topicTag: chosen };
       if (userNote) payload.userNote = userNote;
-      if (state.remindAt) {
-        payload.alertPreset = 'CUSTOM';
-        payload.remindAt = state.remindAt;
-      }
+      if (state.remindAt) { payload.alertPreset = 'CUSTOM'; payload.remindAt = state.remindAt; }
       await api('/api/links', { method: 'POST', body: JSON.stringify(payload) });
       closeModal('addModal');
-      const form = $('addForm');
-      if (form) form.reset();
+      const form = $('addForm'); if (form) form.reset();
       setNoAlert();
-      // Show the category the user just saved into (so the new link is visible immediately)
-      state.selectedCategory = chosenCategory;
-      renderCategoryChips();
-      renderCategoryPicker();
-      showToast(state.remindAt ? 'Link saved with alert.' : 'Link saved.');
-      await loadLinks(); // refresh from backend so enrichment/platform fields appear over time
-      // Clean share params from URL if present
-      const clean = window.location.origin + window.location.pathname;
-      if (window.location.search) window.history.replaceState({}, '', clean);
+      state.selectedCategory = chosen;
+      renderCatChips(); renderCatPicker();
+      showToast(state.remindAt ? 'Link saved with reminder.' : 'Link saved.');
+      await loadLinks();
+      if (window.location.search) window.history.replaceState({}, '', window.location.origin + window.location.pathname);
     } catch (err) {
       if (errEl) { errEl.textContent = err.message || 'Could not save link.'; errEl.classList.remove('hidden'); }
     } finally {
@@ -715,212 +680,198 @@
     }
   }
 
+  // ── Card actions ──────────────────────────────────────────────────────────────
   async function handleCardAction(btn) {
-    const id = btn.dataset.id;
-    const action = btn.dataset.action;
+    const id = btn.dataset.id, action = btn.dataset.action;
     if (!id || !action) return;
-    if (action === 'delete') {
-      const ok = window.confirm('Delete this link? This cannot be undone.');
-      if (!ok) return;
-    }
+    if (action === 'delete' && !window.confirm('Delete this link? Cannot be undone.')) return;
     btn.disabled = true;
     try {
-      if (action === 'done') {
-        await api('/api/links/' + encodeURIComponent(id) + '/done', { method: 'PATCH' });
-        showToast('Marked as done.');
-      } else if (action === 'delete') {
-        await api('/api/links/' + encodeURIComponent(id), { method: 'DELETE' });
-        showToast('Link deleted.');
-      }
+      if (action === 'done')   { await api('/api/links/' + encodeURIComponent(id) + '/done', { method: 'PATCH' }); showToast('Marked as done.'); }
+      if (action === 'delete') { await api('/api/links/' + encodeURIComponent(id), { method: 'DELETE' }); showToast('Link deleted.'); }
       await loadLinks();
-    } catch (err) {
-      showToast(err.message || 'Action failed.', true);
-    } finally {
-      btn.disabled = false;
-    }
+    } catch (err) { showToast(err.message || 'Action failed.', true); }
+    finally { btn.disabled = false; }
   }
 
+  // ── Settings ──────────────────────────────────────────────────────────────────
   async function loadProfileIntoSettings() {
-    const errEl = $('settingsError');
-    if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+    const errEl = $('settingsError'); if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
     try {
-      const profile = await api('/api/profile');
-      const digestTimeInput = $('digestTimeInput');
-      const digestDaysInput = $('digestDaysInput');
-      const timezoneInput = $('timezoneInput');
-      if (digestTimeInput) digestTimeInput.value = (profile.digestTime || '20:00').slice(0, 5);
-      if (digestDaysInput) digestDaysInput.value = profile.digestDays || 'SUN';
-      if (timezoneInput) timezoneInput.value = profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
-      const alertsStatus = $('alertsStatus');
-      if (alertsStatus) alertsStatus.textContent = profile.pushSubscriptionJson ? 'Push subscription is saved for this profile.' : 'No push subscription saved yet.';
-    } catch (err) {
-      if (errEl) { errEl.textContent = 'Could not load profile: ' + err.message; errEl.classList.remove('hidden'); }
-    }
+      const p = await api('/api/profile');
+      const dti = $('digestTimeInput'); if (dti) dti.value = (p.digestTime || '20:00').slice(0, 5);
+      const ddi = $('digestDaysInput'); if (ddi) ddi.value = p.digestDays || 'SUN';
+      const tzi = $('timezoneInput');   if (tzi) tzi.value = p.timezone  || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+    } catch (err) { if (errEl) { errEl.textContent = 'Could not load profile: ' + err.message; errEl.classList.remove('hidden'); } }
   }
 
   async function saveSettings(e) {
     e.preventDefault();
-    const errEl = $('settingsError');
-    if (errEl) errEl.classList.add('hidden');
-    const btn = $('saveSettingsBtn');
-    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    const errEl = $('settingsError'); if (errEl) errEl.classList.add('hidden');
+    const btn = $('saveSettingsBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
     try {
-      const payload = {
+      await api('/api/profile', { method: 'PUT', body: JSON.stringify({
         digestTime: $('digestTimeInput') ? $('digestTimeInput').value : '',
         digestDays: $('digestDaysInput') ? $('digestDaysInput').value.trim() : '',
-        timezone: $('timezoneInput') ? $('timezoneInput').value.trim() : '',
-      };
-      await api('/api/profile', { method: 'PUT', body: JSON.stringify(payload) });
-      showToast('Settings saved.');
-      closeModal('settingsModal');
-    } catch (err) {
-      if (errEl) { errEl.textContent = err.message || 'Could not save settings.'; errEl.classList.remove('hidden'); }
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Save settings'; }
-    }
+        timezone:   $('timezoneInput')   ? $('timezoneInput').value.trim()   : '',
+      }) });
+      showToast('Settings saved.'); closeModal('settingsModal');
+    } catch (err) { if (errEl) { errEl.textContent = err.message || 'Could not save settings.'; errEl.classList.remove('hidden'); } }
+    finally { if (btn) { btn.disabled = false; btn.textContent = 'Save'; } }
   }
 
-  function urlBase64ToUint8Array(base64String) {
-    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-    const raw = atob(base64);
-    const out = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-    return out;
-  }
-
-  async function enableAlerts() {
-    const status = $('alertsStatus');
-    const btn = $('enableAlertsBtn');
-    if (btn) { btn.disabled = true; btn.textContent = 'Enabling...'; }
-    try {
-      if (!('serviceWorker' in navigator)) throw new Error('Service workers are not supported in this browser.');
-      if (!('PushManager' in window)) throw new Error('Push is not supported in this browser.');
-      if (!('Notification' in window)) throw new Error('Notifications are not supported in this browser.');
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') throw new Error('Notification permission was not granted.');
-      const reg = await navigator.serviceWorker.register('/sw.js');
-      await navigator.serviceWorker.ready;
-      let config = { vapidPublicKey: '', configured: false };
-      try { config = await api('/api/profile/push-config'); } catch (_) { /* optional */ }
-      let subscription = await reg.pushManager.getSubscription();
-      if (!subscription) {
-        if (!config.configured || !config.vapidPublicKey) {
-          await api('/api/profile/push-subscription', {
-            method: 'POST',
-            body: JSON.stringify({ pushSubscriptionJson: JSON.stringify({ local: true, permission: perm, note: 'No VAPID public key configured; server logs notifications.' }) })
-          });
-          if (status) status.textContent = 'Notifications enabled locally. Server VAPID key is not configured, so alerts will be logged server-side.';
-          showToast('Alerts enabled (local/log mode).');
-          return;
-        }
-        subscription = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(config.vapidPublicKey)
-        });
-      }
-      await api('/api/profile/push-subscription', {
-        method: 'POST',
-        body: JSON.stringify({ pushSubscriptionJson: JSON.stringify(subscription) })
-      });
-      if (status) status.textContent = 'Push subscription saved. You are ready to receive alerts.';
-      showToast('Alerts enabled.');
-    } catch (err) {
-      if (status) status.textContent = 'Could not enable alerts: ' + err.message;
-      showToast(err.message || 'Could not enable alerts.', true);
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Enable Alerts'; }
-    }
-  }
-
+  // ── Share target ──────────────────────────────────────────────────────────────
   function handleShareParams() {
-    const params = new URLSearchParams(window.location.search);
-    const sharedUrl = params.get('url') || params.get('text') || '';
-    const sharedTitle = params.get('title') || '';
+    const p = new URLSearchParams(window.location.search);
+    const sharedUrl   = p.get('url') || p.get('text') || '';
+    const sharedTitle = p.get('title') || '';
     let url = sharedUrl;
-    const urlMatch = (sharedUrl || '').match(/https?:\/\/\S+/);
-    if (urlMatch) url = urlMatch[0];
+    const m = (sharedUrl || '').match(/https?:\/\/\S+/); if (m) url = m[0];
     if (!url) return;
-    const note = (sharedTitle && !sharedUrl.includes(sharedTitle)) ? sharedTitle : (sharedTitle || '');
-    openAddModal({ url, note: note && note !== url ? note : '' });
-    if (statusLine) statusLine.textContent = 'Shared link detected - review and save it.';
+    openAddModal({ url, note: (sharedTitle && sharedTitle !== url) ? sharedTitle : '' });
   }
 
+  // ── Event wiring ──────────────────────────────────────────────────────────────
   function bindEvents() {
     const on = (id, evt, fn) => { const el = $(id); if (el) el.addEventListener(evt, fn); };
 
-    on('refreshBtn', 'click', loadLinks);
-    on('fab', 'click', () => openAddModal());
-    on('settingsBtn', 'click', async () => { openModal('settingsModal'); await loadProfileIntoSettings(); });
+    on('refreshBtn',   'click', loadLinks);
+    on('fab',          'click', () => openAddModal());
+    on('settingsBtn',  'click', async () => { openModal('settingsModal'); await loadProfileIntoSettings(); });
+
+    // Test alert: fires a demo card + chime immediately
+    on('testAlertBtn', 'click', () => {
+      showNotifCard({
+        id: 'test-' + Date.now(), title: 'Test reminder — this is what an alert looks like',
+        url: window.location.href, topicTag: 'General', remindAt: new Date().toISOString(),
+        status: 'ACTIVE', estDurationMins: 5, platform: 'web',
+      });
+      startAlarm();
+    });
 
     document.querySelectorAll('[data-close]').forEach((el) => {
       el.addEventListener('click', () => closeModal(el.getAttribute('data-close')));
     });
 
-    on('saveCategoryBtn', 'click', createCategoryFromMainInput);
-    on('cancelCategoryBtn', 'click', () => toggleNewCategoryRow(false));
-    on('newCategoryInput', 'keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); createCategoryFromMainInput(); }
-      if (e.key === 'Escape') { e.preventDefault(); toggleNewCategoryRow(false); }
+    on('saveCategoryBtn',   'click',   createCatFromMainInput);
+    on('cancelCategoryBtn', 'click',   () => toggleNewCatRow(false));
+    on('newCategoryInput',  'keydown', (e) => {
+      if (e.key === 'Enter')  { e.preventDefault(); createCatFromMainInput(); }
+      if (e.key === 'Escape') { e.preventDefault(); toggleNewCatRow(false); }
     });
-
-    on('useNewCategoryBtn', 'click', useNewCategoryFromModal);
-    on('newCategoryInline', 'keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); useNewCategoryFromModal(); }
-    });
+    on('useNewCategoryBtn', 'click',   useNewCatFromModal);
+    on('newCategoryInline', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); useNewCatFromModal(); } });
 
     document.querySelectorAll('.timer-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const v = btn.dataset.timer;
-        if (v === 'none') { setNoAlert(); return; }
+        if (v === 'none')     { setNoAlert(); return; }
         if (v === 'tomorrow') { setTomorrowMorning(); return; }
         setQuickTimer(Number(v));
       });
     });
 
-    // Auto-apply custom timer as user types/changes (no Set button)
-    on('customTimerValue', 'input', applyCustomTimerAuto);
-    on('customTimerUnit', 'change', applyCustomTimerAuto);
-    on('remindAtInput', 'change', applyDateTimePicker);
-    on('remindAtInput', 'input', applyDateTimePicker);
+    on('customTimerValue', 'input',  applyCustomTimerAuto);
+    on('customTimerUnit',  'change', applyCustomTimerAuto);
+    on('remindAtInput',    'change', applyDateTimePicker);
+    on('remindAtInput',    'input',  applyDateTimePicker);
 
-    on('addForm', 'submit', submitAddForm);
+    on('addForm',      'submit', submitAddForm);
     on('settingsForm', 'submit', saveSettings);
-    on('enableAlertsBtn', 'click', enableAlerts);
 
-    if (cardsEl) {
-      cardsEl.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-action]');
-        if (btn) handleCardAction(btn);
-      });
-    }
+    const cardsEl = $('cards');
+    if (cardsEl) cardsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (btn) handleCardAction(btn);
+    });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeModal('addModal');
-        closeModal('settingsModal');
-        toggleNewCategoryRow(false);
-      }
+      if (e.key === 'Escape') { closeModal('addModal'); closeModal('settingsModal'); toggleNewCatRow(false); }
+    });
+
+    // Close modal when clicking the scrim
+    document.querySelectorAll('.modal-scrim').forEach((el) => {
+      el.addEventListener('click', () => {
+        closeModal('addModal'); closeModal('settingsModal');
+      });
     });
   }
 
+  // ── Init ──────────────────────────────────────────────────────────────────────
   async function init() {
-    state.categories = loadCategoriesFromStorage();
+    state.categories   = loadCatsFromStorage();
     state.notifiedKeys = loadFiredAlertKeys();
     bindEvents();
-    renderCategoryChips();
-    renderCategoryPicker();
+    renderCatChips();
+    renderCatPicker();
     await loadLinks();
     handleShareParams();
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    setInterval(checkDueAlerts, 5000);
+    setInterval(() => loadLinks().catch(() => {}), 60000);
+    
+    // Smooth scroll behavior for internal links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Add intersection observer for progressive card reveal
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0) scale(1)';
+          }
+        });
+      }, { threshold: 0.05, rootMargin: '0px 0px -80px 0px' });
+
+      // Observe cards as they're added
+      const cardsContainer = $('cards');
+      if (cardsContainer) {
+        const observeCards = () => {
+          cardsContainer.querySelectorAll('.link-card').forEach(card => {
+            if (!card.dataset.observed) {
+              observer.observe(card);
+              card.dataset.observed = 'true';
+            }
+          });
+        };
+        // Initial observation and after any updates
+        const originalRenderLinks = renderLinks;
+        renderLinks = function() {
+          originalRenderLinks();
+          setTimeout(observeCards, 50);
+        };
+      }
     }
-    // Foreground checker: catches due reminders while tab is open (any duration).
-    setInterval(checkDueAlerts, 15000);
-    // Refresh data occasionally so newly-due items from other devices/tabs get picked up.
-    setInterval(() => { loadLinks().catch(() => {}); }, 60000);
+
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+  // ── Hero CTA wires into the main fab ────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    const heroBtn = document.getElementById('heroSaveBtn');
+    const fab     = document.getElementById('fab');
+    if (heroBtn && fab) heroBtn.addEventListener('click', () => fab.click());
+
+    // ── Scroll-reveal for sections ─────────────────────────────────────────
+    if ('IntersectionObserver' in window) {
+      const revealObs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible');
+            revealObs.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -60px 0px' });
+      document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+    } else {
+      // Fallback: just show everything
+      document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+    }
+  });
 })();
