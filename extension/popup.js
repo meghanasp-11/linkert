@@ -6,6 +6,7 @@
   const API_BASE_KEY = 'linkretApiBase';
   const DEFAULT_API_BASE = 'http://localhost:8080';
   const MAX_URL_LENGTH = 2048;
+  const DEFAULT_CATEGORIES = ['Core Java', 'Spring Boot', 'JVM Internals', 'Concurrency', 'Java 21', 'Testing'];
 
   const urlEl = document.getElementById('url');
   const noteEl = document.getElementById('note');
@@ -171,15 +172,16 @@
   }
 
   function renderCategoryChips() {
-    const all = mergeCategories(['General'], categories);
+    const all = mergeCategories(['General'], DEFAULT_CATEGORIES, categories);
     if (!all.some((c) => catKey(c) === catKey(selectedCategory))) {
       selectedCategory = all[0] || 'General';
     }
     categoryChipsEl.innerHTML = all.map((cat) => {
       const active = catKey(cat) === catKey(selectedCategory);
+      const label = catKey(cat) === 'general' ? 'Auto (General)' : cat;
       return '<button type="button" class="chip' + (active ? ' active' : '') +
         '" data-cat="' + escapeHtml(cat) + '" aria-pressed="' + active + '">' +
-        escapeHtml(cat) + '</button>';
+        escapeHtml(label) + '</button>';
     }).join('');
     categoryChipsEl.querySelectorAll('[data-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -187,7 +189,9 @@
         renderCategoryChips();
       });
     });
-    selectedCategoryText.textContent = 'Selected: ' + selectedCategory;
+    selectedCategoryText.textContent = catKey(selectedCategory) === 'general'
+      ? 'Auto — LinkRet picks a Java topic in the background.'
+      : 'Selected: ' + selectedCategory;
   }
 
   function updatePreview() {
@@ -211,7 +215,7 @@
     }
 
     if (!remindAt) {
-      remindPreview.textContent = 'No alert — saved to your library.';
+      remindPreview.textContent = 'No alert — saved to your Java library.';
       remindPreview.className = 'preview';
       return;
     }
@@ -250,6 +254,7 @@
     customValueEl.value = '';
     setActiveChip('.timer-chip', (btn) => btn.dataset.timer === 'none');
     updatePreview();
+    remindPreview.textContent = 'No alert — saved to your Java library.';
   }
 
   function setQuickTimer(minutes) {
@@ -528,7 +533,7 @@
         ? 'Could not reach LinkRet at ' + apiBase + '. Is the server running?'
         : raw;
       setStatus(msg, 'error');
-      saveBtn.textContent = 'Save link';
+      saveBtn.textContent = 'Save Java link';
       saveBtn.disabled = false;
     }
   }
@@ -541,8 +546,8 @@
       return;
     }
     const target = lastSavedLinkId
-      ? apiBase + '/?link=' + encodeURIComponent(lastSavedLinkId)
-      : apiBase + '/#library';
+      ? apiBase + '/library?link=' + encodeURIComponent(lastSavedLinkId)
+      : apiBase + '/library';
     try {
       chrome.tabs.create({ url: target });
     } catch (_) {
@@ -606,7 +611,7 @@
     addCategoryBtn.addEventListener('click', () => {
       const n = normalizeCategory(newCategoryInput.value);
       if (!n) {
-        setStatus('Type a category name first.', 'error');
+        setStatus('Type a Java topic name first.', 'error');
         newCategoryInput.focus();
         return;
       }

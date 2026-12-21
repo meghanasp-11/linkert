@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Save to LinkRet</title>
+  <title>Save a Java link to LinkRet.java</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
@@ -11,30 +11,30 @@
     <header class="top">
       <img class="top-icon" src="icon-48.png" width="34" height="34" alt="" />
       <div>
-        <h1 class="top-title">LinkRet</h1>
-        <p class="top-sub">Quick save &middot; remember it later</p>
+        <h1 class="top-title">LinkRet<span>.java</span></h1>
+        <p class="top-sub">Save Java &middot; remember it later</p>
       </div>
     </header>
 
     <div class="field">
       <label class="field-label" for="url">URL</label>
-      <input id="url" type="url" placeholder="https://..." autocomplete="url" />
+      <input id="url" type="url" placeholder="https://docs.oracle.com/en/java/..." autocomplete="url" />
       <div id="titleMeta" class="meta"></div>
     </div>
 
     <div class="field">
       <label class="field-label" for="note">Note <span class="field-opt">(optional)</span></label>
-      <input id="note" type="text" maxlength="500" placeholder="Why save this?" />
+      <input id="note" type="text" maxlength="500" placeholder="Why save this Java link?" />
     </div>
 
     <div class="field">
-      <span class="field-label">Category</span>
-      <div id="categoryChips" class="chips" role="group" aria-label="Category"></div>
+      <span class="field-label">Java topic</span>
+      <div id="categoryChips" class="chips" role="group" aria-label="Java topic"></div>
       <div class="cat-row">
-        <input id="newCategoryInput" type="text" maxlength="40" placeholder="New category, e.g. Design" aria-label="New category name" />
+        <input id="newCategoryInput" type="text" maxlength="40" placeholder="New topic, e.g. JVM GC" aria-label="New Java topic name" />
         <button type="button" id="addCategoryBtn" class="mini-btn">Add</button>
       </div>
-      <div id="selectedCategoryText" class="selected-cat">Selected: General</div>
+      <div id="selectedCategoryText" class="selected-cat">Auto — LinkRet picks a Java topic.</div>
     </div>
 
     <div class="field">
@@ -63,13 +63,13 @@
         <label class="sub-label" for="remindAtInput">Or pick an exact date &amp; time</label>
         <input id="remindAtInput" type="datetime-local" />
 
-        <div id="remindPreview" class="preview" aria-live="polite">No alert &mdash; saved to your library.</div>
+        <div id="remindPreview" class="preview" aria-live="polite">No alert &mdash; saved to your Java library.</div>
       </div>
     </div>
 
     <div class="save-row">
-      <button id="saveBtn" class="save-btn" type="button">Save link</button>
-      <button id="openAppBtn" class="ghost-btn" type="button" title="Open your saved links">Open library</button>
+      <button id="saveBtn" class="save-btn" type="button">Save Java link</button>
+      <button id="openAppBtn" class="ghost-btn" type="button" title="Open your saved Java links">Open library</button>
     </div>
     <div id="status" class="status" role="status" aria-live="polite"></div>
 

@@ -1,0 +1,22 @@
+# Render Blueprint: deploy LinkRet (frontend + backend) as ONE free Docker web service.
+# Usage: Render Dashboard -> New -> Blueprint -> select this repo -> fill in DB_* values.
+# Database: create a free PostgreSQL database (Supabase or Neon) and paste its JDBC details.
+# Optional env vars to add in the Render dashboard afterwards:
+#   GEMINI_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, APP_CORS_ORIGINS
+services:
+  - type: web
+    name: linkret
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash

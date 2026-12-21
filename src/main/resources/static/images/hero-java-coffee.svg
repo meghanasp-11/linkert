@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" role="img" aria-labelledby="coffeeTitle coffeeDesc">
+  <title id="coffeeTitle">Java coffee and code illustration</title>
+  <desc id="coffeeDesc">A blue coffee cup with amber steam, floating code cards, coffee beans and a JDK 21 badge.</desc>
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#d9f1fb"/>
+      <stop offset="55%" stop-color="#eef9fd"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#12a0c9"/>
+      <stop offset="48%" stop-color="#007396"/>
+      <stop offset="100%" stop-color="#00384c"/>
+    </linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd28a"/>
+      <stop offset="45%" stop-color="#e76f00"/>
+      <stop offset="100%" stop-color="#8f3d05"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffb347"/>
+      <stop offset="100%" stop-color="#e76f00"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#eef8fc"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#0b3550" flood-opacity="0.18"/>
+    </filter>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0b3550" flood-opacity="0.16"/>
+    </filter>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <style>
+      .steam-a { animation: steamA 4.6s ease-in-out infinite; }
+      .steam-b { animation: steamB 5.4s ease-in-out infinite; }
+      .steam-c { animation: steamA 6.1s ease-in-out infinite 0.6s; }
+      .float-slow { animation: floatSlow 6s ease-in-out infinite; }
+      .float-delay { animation: floatSlow 7s ease-in-out infinite 0.9s; }
+      @keyframes steamA {
+        0%, 100% { transform: translateY(0); opacity: 0.72; }
+        50% { transform: translateY(-12px); opacity: 0.34; }
+      }
+      @keyframes steamB {
+        0%, 100% { transform: translateY(0); opacity: 0.58; }
+        50% { transform: translateY(-16px); opacity: 0.28; }
+      }
+      @keyframes floatSlow {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-8px); }
+      }
+    </style>
+  </defs>
+
+  <circle cx="280" cy="278" r="238" fill="url(#halo)"/>
+  <circle cx="280" cy="280" r="212" fill="none" stroke="#007396" stroke-opacity="0.13" stroke-width="2" stroke-dasharray="3 12"/>
+
+  <!-- Floating code cards -->
+  <g class="float-slow" transform="translate(48 98) rotate(-9)" filter="url(#softShadow)">
+    <rect width="140" height="86" rx="18" fill="url(#card)" stroke="#dcecf3"/>
+    <circle cx="20" cy="20" r="4.5" fill="#e76f00"/>
+    <circle cx="34" cy="20" r="4.5" fill="#0b8bb0"/>
+    <circle cx="48" cy="20" r="4.5" fill="#b7d7e5"/>
+    <rect x="18" y="40" width="78" height="8" rx="4" fill="#007396" opacity="0.86"/>
+    <rect x="18" y="56" width="52" height="8" rx="4" fill="#e76f00" opacity="0.82"/>
+  </g>
+
+  <g class="float-delay" transform="translate(408 92) rotate(8)" filter="url(#softShadow)">
+    <rect width="118" height="76" rx="18" fill="#0b2236"/>
+    <text x="59" y="49" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="28" font-weight="700" fill="#7dd3fc">{ }</text>
+  </g>
+
+  <g class="float-slow" transform="translate(52 356) rotate(6)" filter="url(#softShadow)">
+    <rect width="106" height="54" rx="27" fill="#ffffff" stroke="#dcecf3"/>
+    <text x="53" y="34" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="20" font-weight="700" fill="#007396">&lt;/&gt;</text>
+  </g>
+
+  <!-- Decorative dots / beans -->
+  <g fill="#e76f00" opacity="0.72">
+    <ellipse cx="432" cy="222" rx="13" ry="9" transform="rotate(-28 432 222)"/>
+    <path d="M426 219c5 3 8 6 12 9" stroke="#fff4e6" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="112" cy="286" rx="11" ry="7.5" transform="rotate(24 112 286)"/>
+    <path d="M107 287c4-2 7-4 11-3" stroke="#fff4e6" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  </g>
+  <g fill="#007396" opacity="0.35">
+    <circle cx="474" cy="308" r="4"/>
+    <circle cx="88" cy="196" r="3"/>
+    <circle cx="132" cy="442" r="4"/>
+    <circle cx="386" cy="70" r="3"/>
+  </g>
+
+  <!-- Spring leaf accent -->
+  <g class="float-delay" transform="translate(446 150) rotate(18)">
+    <path d="M0 28C0 8 16-2 34 0 34 20 22 34 4 34 2 34 0 31 0 28Z" fill="#5bbf8a" opacity="0.9"/>
+    <path d="M6 28C13 20 21 12 30 5" stroke="#e9fbf1" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- Saucer + cup -->
+  <ellipse cx="280" cy="444" rx="182" ry="30" fill="#06344a" opacity="0.18" filter="url(#blur)"/>
+  <ellipse cx="280" cy="430" rx="178" ry="32" fill="#ffffff" stroke="#d8eaf2" stroke-width="2"/>
+  <ellipse cx="280" cy="426" rx="138" ry="21" fill="#e8f5fa"/>
+
+  <!-- Handle -->
+  <path d="M406 272c74-8 95 94 22 116" fill="none" stroke="#006a8a" stroke-width="32" stroke-linecap="round"/>
+  <path d="M406 272c74-8 95 94 22 116" fill="none" stroke="#0e91b7" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Cup body -->
+  <g filter="url(#shadow)">
+    <path d="M150 236h260l-25 153c-5 28-23 42-50 42H225c-27 0-45-14-50-42z" fill="url(#cup)"/>
+    <path d="M180 262c3 54 7 96 15 128 3 11 8 17 17 20" fill="none" stroke="#8ee3fa" stroke-width="9" stroke-linecap="round" opacity="0.28"/>
+    <ellipse cx="280" cy="238" rx="132" ry="34" fill="#003e53"/>
+    <ellipse cx="280" cy="238" rx="120" ry="26" fill="url(#coffee)"/>
+    <path d="M204 234c22-14 70-20 116-12 24 4 40 10 46 16" fill="none" stroke="#ffe4bf" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+    <path d="M258 246c18-8 46-10 68-4" fill="none" stroke="#7a3204" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+  </g>
+
+  <!-- Steam -->
+  <g fill="none" stroke="url(#amber)" stroke-width="11" stroke-linecap="round">
+    <path class="steam-a" d="M236 198c-16-26 13-38 1-68" opacity="0.72"/>
+    <path class="steam-b" d="M282 190c-18-30 15-46 2-82" opacity="0.6"/>
+    <path class="steam-c" d="M326 198c-15-25 12-37 0-66" opacity="0.65"/>
+  </g>
+
+  <!-- JDK badge -->
+  <g class="float-delay" transform="translate(374 368)" filter="url(#softShadow)">
+    <rect width="128" height="58" rx="29" fill="#0b2236"/>
+    <circle cx="33" cy="29" r="17" fill="url(#amber)"/>
+    <text x="33" y="35" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="16" font-weight="800" fill="#ffffff">21</text>
+    <text x="59" y="35" font-family="'Segoe UI', Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">JDK</text>
+  </g>
+
+  <!-- Tiny sparkles -->
+  <g stroke="#ffb347" stroke-width="3" stroke-linecap="round" opacity="0.8">
+    <path d="M156 148v16M148 156h16"/>
+    <path d="M404 448v12M398 454h12"/>
+    <path d="M474 262v10M469 267h10"/>
+  </g>
+</svg>

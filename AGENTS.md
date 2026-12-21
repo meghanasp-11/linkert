@@ -1,16 +1,21 @@
-# AGENTS.md — LinkRet (Link + Alert)
+# AGENTS.md — LinkRet.java (Link + Alert)
 
 ## Project Goal
-**LinkRet** is a cross-platform link-saving and smart-alert application for YouTube, Instagram, and the open web. It eliminates the "digital graveyard" of forgotten bookmarks by replacing passive storage with active, context-aware alerts designed to avoid notification fatigue.
+**LinkRet.java** is a Java developer's reading library with smart alerts. It saves the Java docs, Spring Boot guides, JVM deep dives, conference talks and repos worth returning to, then replaces passive bookmarks with active, context-aware reminders designed to avoid notification fatigue. The frontend is split into three dedicated pages: `/` (landing), `/save` (dedicated save link page), and `/library` (saved links library).
 
 ### Core Features
 1. **Frictionless Capture**
-   - Progressive Web App (PWA) **Web Share Target** (mobile Share -> LinkRet)
+   - Dedicated `/save` page with URL, note, Java topic picker, reminder presets/custom timers/exact date-time
+   - Progressive Web App (PWA) **Web Share Target** → `/save` (mobile Share -> LinkRet)
    - **Chrome Extension (Manifest V3)** in a separate `extension/` folder
 2. **Smart Alerts**
-   - **Time-based**: e.g., "Tonight 8 PM", "This weekend"
-   - **Duration / Mood-based**: e.g., "I have 10 mins free"
+   - **Time-based**: e.g., "Tonight 8 PM", "This weekend", exact date/time
+   - **Duration / Mood-based**: e.g., "I have 10 mins free" (`/library?mood=10`)
    - **Study-Session Bundling**: daily/weekly curated digests instead of noisy one-off pings
+3. **Saved Library** (`/library`)
+   - Search, Java topic filters + custom topics, reading-time filter, sort, open, edit, snooze, done, delete, digest/notification settings
+4. **Java-First Theme**
+   - Java reading topics (Core Java, Spring Boot, JVM Internals, Concurrency, Java 21, Testing, Build Tools, General), Java code lab on the landing hero, Java illustrations, Java blue/amber palette throughout
 
 ## Tech Stack (100% Free Tier)
 - **Backend**: Java 21, Spring Boot `3.5.16` (Maven), Spring Web, Spring Data JPA, PostgreSQL JDBC Driver, Lombok, `@Async`, `@Scheduled`
@@ -34,12 +39,19 @@ d:/Project/linkert/
     │   │   ├── model/                       # JPA entities & enums
     │   │   ├── repository/                  # Spring Data JPA repositories
     │   │   ├── service/                     # Business logic, enrichment, Gemini, Web Push
-    │   │   ├── controller/                  # REST controllers & Share Target endpoints
+    │   │   ├── controller/                  # REST controllers + PageController (/save, /library routes)
     │   │   ├── scheduler/                   # @Scheduled alert triggers & digest bundling
     │   │   └── config/                      # Async executor, CORS, WebClient/RestClient, security/app properties
     │   └── resources/
     │       ├── application.properties       # Env-var config (default: PostgreSQL; `local` profile: H2)
     │       └── static/                      # Thin vanilla HTML/CSS/JS PWA assets
+    │           ├── index.html               # Landing page only
+    │           ├── save.html                # Dedicated Save Link page
+    │           ├── library.html             # Saved library page + edit/settings modals
+    │           ├── app.js                   # Shared page-aware frontend logic
+    │           ├── styles.css               # Java-themed design system
+    │           ├── sw.js / manifest.json / config.js
+    │           └── images/                  # Java SVG hero illustrations
     └── test/
         └── java/com/linkret/                # Spring Boot & unit tests
 ```
@@ -54,9 +66,9 @@ d:/Project/linkert/
 - **Local verification**: Use the `local` profile (`--spring.profiles.active=local`) with H2 when testing without Supabase credentials.
 - **Maven build**: Note `spring-boot-starter-parent` `3.5.16` uses `maven-compiler-plugin` configured with Lombok in `annotationProcessorPaths`.
 
-## 5-Step Build Plan
-1. **Step 1 — Project Scaffold & Documentation** *(current)*: Check Java/Maven, scaffold Maven Spring Boot skeleton, `.env.example`, `.gitignore`, `AGENTS.md`, and verify `mvn test-compile`.
-2. **Step 2 — Domain Model, Persistence & Core Capture API**: Design JPA entities/repositories, DTOs, and REST endpoints for saving, listing, filtering, updating, and completing links.
-3. **Step 3 — Async Enrichment Pipeline**: Add Jsoup metadata/thumbnail extraction and Gemini API free-tier classification (`topic_tag`, `est_duration_mins`) triggered via `@Async`.
-4. **Step 4 — Smart Alerts, Digest Bundling & Web Push**: Integrate `webpush-java` (VAPID), push subscription endpoints, time-based/duration/mood alert matching, and `@Scheduled` digest bundling.
-5. **Step 5 — Thin PWA & Chrome Extension (MV3)**: Build the mobile-first vanilla HTML/CSS/JS PWA (with Service Worker & Web Share Target) in `src/main/resources/static/` and the Chrome Manifest V3 extension in `extension/`.
+## 5-Step Build Plan (completed)
+1. **Step 1 — Project Scaffold & Documentation**: Maven Spring Boot skeleton, `.env.example`, `.gitignore`, `AGENTS.md`.
+2. **Step 2 — Domain Model, Persistence & Core Capture API**: JPA entities/repositories, DTOs, REST endpoints.
+3. **Step 3 — Async Enrichment Pipeline**: Jsoup metadata/thumbnail extraction + Gemini free-tier Java topic classification (`topic_tag`, `est_duration_mins`).
+4. **Step 4 — Smart Alerts, Digest Bundling & Web Push**: `webpush-java` (VAPID), push subscription endpoints, time/mood alerts, `@Scheduled` digest bundling.
+5. **Step 5 — Thin PWA & Chrome Extension (MV3)**: Java-themed landing + dedicated `/save` + `/library` pages, Service Worker, Web Share Target, Manifest V3 extension in `extension/`.

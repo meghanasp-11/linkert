@@ -1,4 +1,5 @@
-# Multi-stage build for LinkRet (free-tier friendly: Render / Koyeb)
+# Multi-stage build for LinkRet (free-tier friendly: Render / Koyeb / Fly.io / any Docker host).
+# One container serves BOTH the PWA frontend (/) and the JSON API (/api/**).
 # Build stage
 FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /app
@@ -24,8 +25,10 @@ USER linkret
 
 COPY --from=build /app/target/*.jar /app/app.jar
 
-# Render/Koyeb provide PORT; Spring Boot reads 
-ENV PORT=8080
+# Render/Koyeb/Fly provide PORT; Spring Boot reads it via server.port=${PORT:8080}.
+# Cap heap for 512 MB free instances; override JAVA_TOOL_OPTIONS on bigger plans if needed.
+ENV PORT=8080 \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
 EXPOSE 8080
 
-ENTRYPOINT ["java","-jar","/app/app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

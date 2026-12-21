@@ -37,11 +37,15 @@ public class EnrichmentService {
     private static final Duration SCRAPE_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration GEMINI_TIMEOUT = Duration.ofSeconds(10);
     private static final String USER_AGENT = "Mozilla/5.0 (compatible; LinkRetBot/1.0; +https://linkret.local)";
-    private static final Set<String> ALLOWED_TAGS = Set.of("ML", "DSA", "PM", "Design", "Career", "General");
+    private static final Set<String> ALLOWED_TAGS = Set.of(
+            "Core Java", "Spring Boot", "JVM Internals", "Concurrency",
+            "Java 21", "Testing", "Build Tools", "General"
+    );
     private static final Pattern JSON_OBJECT = Pattern.compile("\\{.*\\}", Pattern.DOTALL);
     private static final Pattern MODEL_NAME = Pattern.compile("[A-Za-z0-9._-]+");
     private static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{6,20}");
     private static final String DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+    private static final String DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
 
     private final LinkRepository linkRepository;
     private final LinkEnrichmentWriter enrichmentWriter;
@@ -52,6 +56,9 @@ public class EnrichmentService {
 
     @Value("${linkret.gemini.model:" + DEFAULT_GEMINI_MODEL + "}")
     private String geminiModel;
+
+    @Value("${linkret.gemini.base-url:" + DEFAULT_GEMINI_BASE_URL + "}")
+    private String geminiBaseUrl;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
@@ -317,9 +324,9 @@ public class EnrichmentService {
 
     private Optional<Classification> classifyWithGemini(String url, String title, String platform) throws Exception {
         String safeTitle = title == null ? "" : title;
-        String prompt = "Classify this saved link for a personal read/watch-later app. "
+        String prompt = "Classify this saved link for a Java developer reading library. "
                 + "Return ONLY a compact JSON object with keys topicTag and estDurationMins. "
-                + "topicTag must be one of: ML, DSA, PM, Design, Career, General. "
+                + "topicTag must be one of: Core Java, Spring Boot, JVM Internals, Concurrency, Java 21, Testing, Build Tools, General. "
                 + "estDurationMins must be an integer (2 for short/reel, 5 for article, 15 for typical video, 30 for long tutorial). "
                 + "URL: " + url + "\n"
                 + "Platform: " + (platform == null ? "web" : platform) + "\n"
@@ -339,7 +346,7 @@ public class EnrichmentService {
         if (!MODEL_NAME.matcher(model).matches()) {
             model = DEFAULT_GEMINI_MODEL;
         }
-        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+        String endpoint = resolveGeminiBaseUrl() + "/v1beta/models/" + model + ":generateContent";
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(endpoint))
@@ -361,6 +368,17 @@ public class EnrichmentService {
             return Optional.empty();
         }
         return parseClassificationJson(text);
+    }
+
+    private String resolveGeminiBaseUrl() {
+        String base = geminiBaseUrl == null ? "" : geminiBaseUrl.trim();
+        if (!base.startsWith("https://") && !base.startsWith("http://")) {
+            return DEFAULT_GEMINI_BASE_URL;
+        }
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base.isBlank() ? DEFAULT_GEMINI_BASE_URL : base;
     }
 
     private Optional<Classification> parseClassificationJson(String text) {
@@ -406,16 +424,27 @@ public class EnrichmentService {
 
         String topic = "General";
         String haystack = lowerUrl + " " + lowerTitle;
-        if (containsAny(haystack, "machine learning", "deep learning", "llm", "neural", "ai ", " ml ", "ml-", "data science model")) {
-            topic = "ML";
-        } else if (containsAny(haystack, "leetcode", "dsa", "algorithm", "data structure", "coding interview", "dynamic programming")) {
-            topic = "DSA";
-        } else if (containsAny(haystack, "product manager", "product management", "roadmap", "prd", "stakeholder", "pm ")) {
-            topic = "PM";
-        } else if (containsAny(haystack, "design", "ux", "ui", "figma", "typography", "usability")) {
-            topic = "Design";
-        } else if (containsAny(haystack, "career", "resume", "interview", "salary", "job", "internship", "portfolio")) {
-            topic = "Career";
+        if (containsAny(haystack, "spring boot", "springboot", "spring-boot", "spring.io", "spring framework",
+                "spring mvc", "spring data", "spring security", "webflux", "actuator", "spring cloud")) {
+            topic = "Spring Boot";
+        } else if (containsAny(haystack, "thread", "concurrency", "virtual thread", "executor",
+                "completablefuture", "reactive", "jep 444", "jep 425", "synchronized", "lock-free", "forkjoin")) {
+            topic = "Concurrency";
+        } else if (containsAny(haystack, "jvm", "garbage collection", "garbage collector", "classloader",
+                "bytecode", "graal", "heap", "jit", "memory model", "profiling", "jmh", "java flight recorder", "gc ")) {
+            topic = "JVM Internals";
+        } else if (containsAny(haystack, "java 21", "java21", "jdk 21", "jdk21", "pattern matching",
+                "sealed class", "sealed interface", "record class", "records", "text block", "structured concurrency")) {
+            topic = "Java 21";
+        } else if (containsAny(haystack, "junit", "mockito", "testcontainers", "assertj", "testing", "tdd",
+                "integration test", "unit test", "rest assured")) {
+            topic = "Testing";
+        } else if (containsAny(haystack, "maven", "gradle", "jlink", "jpackage", "jbang", "build tool",
+                "dependency management", "pom.xml", "build.gradle")) {
+            topic = "Build Tools";
+        } else if (containsAny(haystack, "java", "jdk", "jre", "oracle", "openjdk", "collections", "stream api",
+                "lambda", "generics", "javadoc", "core java", "oop")) {
+            topic = "Core Java";
         }
 
         return new Classification(topic, mins);
@@ -454,13 +483,18 @@ public class EnrichmentService {
                 return allowed;
             }
         }
-        // common aliases
+        // common aliases, normalised into Java-focused topics
         String lower = cleaned.toLowerCase(Locale.ROOT);
-        if (lower.contains("machine") || lower.equals("ai")) return "ML";
-        if (lower.contains("algorithm") || lower.contains("data structure")) return "DSA";
-        if (lower.contains("product")) return "PM";
-        if (lower.contains("design") || lower.contains("ux") || lower.contains("ui")) return "Design";
-        if (lower.contains("career") || lower.contains("job")) return "Career";
+        if (lower.contains("spring") || lower.contains("webflux") || lower.contains("actuator")) return "Spring Boot";
+        if (lower.contains("thread") || lower.contains("concurren") || lower.contains("reactive")) return "Concurrency";
+        if (lower.contains("jvm") || lower.contains("garbage") || lower.contains("bytecode")
+                || lower.contains("classloader") || lower.contains("graal") || lower.contains("gc")) return "JVM Internals";
+        if (lower.contains("java 21") || lower.contains("jdk 21") || lower.contains("pattern matching")
+                || lower.contains("sealed") || lower.contains("record")) return "Java 21";
+        if (lower.contains("test") || lower.contains("junit") || lower.contains("mockito")) return "Testing";
+        if (lower.contains("maven") || lower.contains("gradle") || lower.contains("build")) return "Build Tools";
+        if (lower.contains("core java") || lower.equals("java") || lower.contains("jdk")
+                || lower.contains("collections") || lower.contains("stream") || lower.contains("lambda")) return "Core Java";
         return "General";
     }
 

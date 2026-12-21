@@ -4,9 +4,11 @@
 
   const CATEGORIES_KEY = 'linkret.categories.v1';
   const FIRED_ALERTS_KEY = 'linkret.firedAlerts.v1';
-  const BASE_TITLE = 'LinkRet — Save it. Remember it.';
-  const ALERT_TITLE = '\uD83D\uDD14 Reminder Due! — LinkRet';
+  const BASE_TITLE = document.title || 'LinkRet.java';
+  const ALERT_TITLE = '\uD83D\uDD14 Reminder Due! - LinkRet';
   const MAX_ALERT_AGE_MS = 14 * 86400000;
+  const PAGE = (document.body && document.body.dataset.page) || 'home';
+  const DEFAULT_CATEGORIES = ['Core Java', 'Spring Boot', 'JVM Internals', 'Concurrency', 'Java 21', 'Testing'];
 
   const state = {
     links: [],
@@ -39,6 +41,25 @@
   };
 
   const $ = (id) => document.getElementById(id);
+
+  // API origin: empty = same origin (Spring Boot serves this PWA). For split hosting
+  // (static frontend + separate backend), set window.LINKRET_API_BASE in /config.js.
+  const API_BASE = (() => {
+    const raw = typeof window.LINKRET_API_BASE === 'string' ? window.LINKRET_API_BASE.trim() : '';
+    if (!raw) return '';
+    try {
+      const u = new URL(raw, window.location.origin);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      return u.origin + u.pathname.replace(/\/+$/, '');
+    } catch (_) {
+      return '';
+    }
+  })();
+
+  function swScriptUrl() {
+    return API_BASE ? '/sw.js?apiBase=' + encodeURIComponent(API_BASE) : '/sw.js';
+  }
+
   const reduceMotion = () =>
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -378,12 +399,16 @@
 
   function updateDigestSummary() {
     const el = $('digestSummary');
-    if (!el) return;
-    if (!state.profile) {
-      el.textContent = 'Set your digest days and time in Settings.';
-      return;
+    const summary = !state.profile
+      ? 'Set your digest days and time in Settings.'
+      : 'Digest arrives ' + digestScheduleLabel(state.profile) + '.';
+    if (el) el.textContent = summary;
+    const note = $('saveDigestNote');
+    if (note) {
+      note.textContent = state.profile
+        ? 'Your digest: ' + summary
+        : 'Set digest days and Web Push from the library settings.';
     }
-    el.textContent = 'Digest arrives ' + digestScheduleLabel(state.profile) + '.';
   }
 
   // ── Category helpers ─────────────────────────────────────────────────────
@@ -423,13 +448,14 @@
 
   function setCatsFromSources(extra = []) {
     const fromLinks = state.links.map((l) => l && l.topicTag).filter(Boolean);
-    state.categories = mergeCats(loadCatsFromStorage(), fromLinks, extra);
+    state.categories = mergeCats(DEFAULT_CATEGORIES, loadCatsFromStorage(), fromLinks, extra);
     if (state.selectedCategory !== '__all__' &&
         !state.categories.some((c) => catKey(c) === catKey(state.selectedCategory))) {
       state.selectedCategory = '__all__';
     }
-    if (!state.categories.some((c) => catKey(c) === catKey(state.selectedCategoryForSave))) {
-      state.selectedCategoryForSave = state.categories[0] || 'General';
+    if (catKey(state.selectedCategoryForSave) !== 'general' &&
+        !state.categories.some((c) => catKey(c) === catKey(state.selectedCategoryForSave))) {
+      state.selectedCategoryForSave = 'General';
     }
     saveCatsToStorage();
   }
@@ -448,12 +474,24 @@
   async function api(path, opts = {}) {
     const headers = { ...(opts.headers || {}) };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
+    let res;
+    try {
+      res = await fetch(API_BASE + path, { credentials: 'same-origin', ...opts, headers });
+    } catch (_) {
+      const err = new Error('Cannot reach the LinkRet backend' + (API_BASE ? ' at ' + API_BASE : '') +
+        '. Make sure it is running, or set LINKRET_API_BASE in config.js to its URL.');
+      err.status = 0;
+      err.isNetworkError = true;
+      throw err;
+    }
     const text = await res.text();
     let data = null;
     if (text) { try { data = JSON.parse(text); } catch (_) { data = text; } }
-    if (!res.ok) {
-      const msg = (data && data.message) || (typeof data === 'string' ? data : null) || ('Error ' + res.status);
+    const gotHtml = typeof data === 'string' && /^\s*<(!doctype|html)/i.test(data);
+    if (!res.ok || gotHtml) {
+      const msg = gotHtml
+        ? 'The server returned a web page instead of API data. Start the LinkRet backend, or set LINKRET_API_BASE in config.js to its URL.'
+        : ((data && data.message) || (typeof data === 'string' && data.length > 0 && data.length < 300 ? data : null) || ('Error ' + res.status));
       const err = new Error(msg);
       err.status = res.status;
       err.data = data;
@@ -550,6 +588,10 @@
     if (c) c.textContent = String(count);
     const r = $('heroStatReminders');
     if (r) r.textContent = String(reminders);
+    const sc = $('saveShelfCount');
+    if (sc) sc.textContent = String(count);
+    const sr = $('saveShelfReminders');
+    if (sr) sr.textContent = String(reminders);
   }
 
   function placeholderHtml(platform, category) {
@@ -619,9 +661,9 @@
       const a = !allActive && catKey(state.selectedCategory) === catKey(cat);
       return '<button class="cat-chip' + (a ? ' active' : '') + '" data-category="' + escHtml(cat) + '" type="button" aria-pressed="' + a + '">' + escHtml(cat) + '</button>';
     }).join('');
-    html += '<button class="cat-chip cat-add" id="addCategoryBtn" type="button" title="Create a new category" aria-label="Add a category">' +
+    html += '<button class="cat-chip cat-add" id="addCategoryBtn" type="button" title="Create a new Java topic" aria-label="Add a Java topic">' +
       '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' +
-      'Category</button>';
+      'Topic</button>';
     c.innerHTML = html;
   }
 
@@ -637,22 +679,23 @@
   function createCatFromMainInput() {
     const input = $('newCategoryInput');
     const name = normCat(input ? input.value : '');
-    if (!name) { showToast('Type a category name first.', true); if (input) input.focus(); return; }
+    if (!name) { showToast('Type a topic name first.', true); if (input) input.focus(); return; }
     const created = addCat(name) || name;
     state.selectedCategory = created;
     toggleNewCatRow(false);
     renderCatChips(true);
     renderCatPicker(true);
     renderLinks(true);
-    showToast('Category added: ' + created);
+    showToast('Topic added: ' + created);
   }
 
   function renderCatPicker(force = false) {
     const c = $('categoryPicker');
     if (!c) return;
-    const cats = mergeCats(['General'], state.categories);
-    if (!cats.some((x) => catKey(x) === catKey(state.selectedCategoryForSave))) {
-      state.selectedCategoryForSave = cats[0] || 'General';
+    const cats = mergeCats(['General'], DEFAULT_CATEGORIES, state.categories);
+    if (catKey(state.selectedCategoryForSave) !== 'general' &&
+        !cats.some((x) => catKey(x) === catKey(state.selectedCategoryForSave))) {
+      state.selectedCategoryForSave = 'General';
     }
     const sig = JSON.stringify([cats, state.selectedCategoryForSave]);
     if (!force && sig === state.lastPickerSig) return;
@@ -660,22 +703,27 @@
 
     c.innerHTML = cats.map((cat) => {
       const a = catKey(state.selectedCategoryForSave) === catKey(cat);
-      return '<button type="button" class="cat-chip' + (a ? ' active' : '') + '" data-pick="' + escHtml(cat) + '" aria-pressed="' + a + '">' + escHtml(cat) + '</button>';
+      const label = catKey(cat) === 'general' ? 'Auto (General)' : cat;
+      return '<button type="button" class="cat-chip' + (a ? ' active' : '') + '" data-pick="' + escHtml(cat) + '" aria-pressed="' + a + '">' + escHtml(label) + '</button>';
     }).join('');
     const hint = $('categoryHint');
-    if (hint) hint.textContent = 'Selected: ' + state.selectedCategoryForSave;
+    if (hint) {
+      hint.textContent = catKey(state.selectedCategoryForSave) === 'general'
+        ? 'Auto — LinkRet picks a Java topic in the background.'
+        : 'Selected: ' + state.selectedCategoryForSave;
+    }
   }
 
   function useNewCatFromModal() {
     const input = $('newCategoryInline');
     const name = normCat(input ? input.value : '');
-    if (!name) { showToast('Type a category name first.', true); if (input) input.focus(); return; }
+    if (!name) { showToast('Type a topic name first.', true); if (input) input.focus(); return; }
     const created = addCat(name) || name;
     state.selectedCategoryForSave = created;
     if (input) input.value = '';
     renderCatChips(true);
     renderCatPicker(true);
-    showToast('Category selected: ' + created);
+    showToast('Topic selected: ' + created);
   }
 
   // ── Mood + filters ───────────────────────────────────────────────────────
@@ -706,6 +754,8 @@
     const listTitle = $('listTitle');
     const statusLine = $('statusLine');
     const viewMeta = $('viewMeta');
+
+    updateHeroStats();
     if (!cardsEl) return;
 
     const visible = getVisible();
@@ -714,12 +764,10 @@
       state.searchQuery.trim().length > 0 ||
       state.maxMinsFilter !== 'all';
 
-    updateHeroStats();
-
     if (listTitle) {
       listTitle.textContent = state.selectedCategory === '__all__' ? 'All links' : state.selectedCategory;
     }
-    if (viewMeta) viewMeta.textContent = allCount + ' saved';
+    if (viewMeta) viewMeta.textContent = allCount + ' Java link' + (allCount === 1 ? '' : 's') + ' saved';
     if (statusLine) {
       if (!allCount) statusLine.textContent = 'No links saved yet.';
       else if (!visible.length) statusLine.textContent = 'No links match your filters.';
@@ -749,11 +797,11 @@
         const clearBtn = $('clearFiltersBtn');
         if (!allCount) {
           if (h) h.textContent = 'Your library is empty';
-          if (p) p.textContent = 'Save your first article, video, or any URL worth remembering.';
+          if (p) p.textContent = 'Save your first Java doc, guide, talk or repo worth remembering.';
           if (clearBtn) clearBtn.classList.add('hidden');
         } else {
-          if (h) h.textContent = 'No links match';
-          if (p) p.textContent = 'Try a different search, category, or length filter.';
+          if (h) h.textContent = 'No Java links match';
+          if (p) p.textContent = 'Try a different search, Java topic, or reading-time filter.';
           if (clearBtn) clearBtn.classList.remove('hidden');
         }
       }
@@ -816,7 +864,7 @@
   // ── Modal management ─────────────────────────────────────────────────────
   function clearTransientQuery() {
     const p = new URLSearchParams(window.location.search);
-    if (['url', 'text', 'title', 'action', 'link'].some((k) => p.has(k))) {
+    if (['url', 'text', 'title', 'action', 'link', 'mood'].some((k) => p.has(k))) {
       window.history.replaceState({}, '', window.location.pathname + window.location.hash);
     }
   }
@@ -911,7 +959,7 @@
       return;
     }
     if (!state.remindAt) {
-      p.textContent = 'No alert \u2014 saved to Library.';
+      p.textContent = 'No alert \u2014 saved to your Java library.';
       p.className = 'remind-chip';
       return;
     }
@@ -1028,24 +1076,47 @@
   }
 
   function openAddModal(prefill) {
+    const modal = $('addModal');
+    const inlineForm = $('addForm');
+    const isInline = PAGE === 'save' && !!inlineForm && !modal;
+
+    if (!modal && !isInline) {
+      const q = new URLSearchParams();
+      if (prefill && prefill.url) q.set('url', prefill.url);
+      if (prefill && prefill.note) q.set('title', prefill.note);
+      const qs = q.toString();
+      window.location.assign('/save' + (qs ? '?' + qs : ''));
+      return;
+    }
+
     const errEl = $('addError');
     const urlInput = $('urlInput');
     const noteInput = $('noteInput');
     const form = $('addForm');
     if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
     if (form) form.reset();
+    if (isInline) {
+      const wrap = $('saveFormWrap'); if (wrap) wrap.classList.remove('hidden');
+      const success = $('saveSuccess'); if (success) success.classList.add('hidden');
+    }
     if (urlInput) urlInput.value = (prefill && prefill.url) || '';
     if (noteInput) noteInput.value = (prefill && prefill.note) || '';
     if (state.selectedCategory !== '__all__') {
       state.selectedCategoryForSave = state.selectedCategory;
-    } else if (!state.categories.some((c) => catKey(c) === catKey(state.selectedCategoryForSave))) {
-      state.selectedCategoryForSave = state.categories[0] || 'General';
+    } else if (catKey(state.selectedCategoryForSave) !== 'general' &&
+        !state.categories.some((c) => catKey(c) === catKey(state.selectedCategoryForSave))) {
+      state.selectedCategoryForSave = 'General';
     }
     state.lastPickerSig = '';
     renderCatPicker(true);
     const nc = $('newCategoryInline'); if (nc) nc.value = '';
     setNoAlert();
     if (prefill && prefill.url) setQuickTimer(60);
+    if (isInline) {
+      const target = (urlInput && urlInput.value) ? noteInput : urlInput;
+      if (target) target.focus({ preventScroll: true });
+      return;
+    }
     openModal('addModal', (urlInput && urlInput.value) ? '#noteInput' : '#urlInput');
   }
 
@@ -1076,7 +1147,7 @@
     const inlineName = normCat(inlineCat ? inlineCat.value : '');
     let chosen = normCat(state.selectedCategoryForSave) || 'General';
     if (inlineName) { chosen = addCat(inlineName) || inlineName; state.selectedCategoryForSave = chosen; }
-    addCat(chosen);
+    if (catKey(chosen) !== 'general') addCat(chosen);
     if (inlineCat) inlineCat.value = '';
 
     const cv = $('customTimerValue');
@@ -1111,14 +1182,33 @@
     const saveBtn = $('saveBtn');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving\u2026'; }
     try {
-      await api('/api/links', { method: 'POST', body: JSON.stringify(payload) });
-      closeModal('addModal');
+      const created = await api('/api/links', { method: 'POST', body: JSON.stringify(payload) });
+      const isInline = PAGE === 'save' && !!$('addForm') && !$('addModal');
       const form = $('addForm'); if (form) form.reset();
       setNoAlert();
       if (state.selectedCategory !== '__all__') state.selectedCategory = chosen;
       state.lastPickerSig = '';
       renderCatChips(true);
       renderCatPicker(true);
+      if (isInline) {
+        const wrap = $('saveFormWrap'); if (wrap) wrap.classList.add('hidden');
+        const success = $('saveSuccess'); if (success) success.classList.remove('hidden');
+        const meta = $('saveSuccessMeta');
+        if (meta) {
+          const reminderText = hadReminder
+            ? (payload.alertPreset === 'DIGEST' ? 'bundled into your next digest' : 'reminder set')
+            : 'saved for later';
+          meta.textContent = (chosen === 'General' ? 'Auto Java topic' : chosen) + ' \u00B7 ' + reminderText;
+        }
+        const urlEl = $('saveSuccessUrl'); if (urlEl) urlEl.textContent = url;
+        const lib = $('saveLibraryLink');
+        if (lib && created && created.id) lib.href = '/library?link=' + encodeURIComponent(created.id);
+        showToast(hadReminder ? 'Link saved with reminder.' : 'Link saved.');
+        await loadLinks({ silent: true });
+        if (success) success.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+        return;
+      }
+      closeModal('addModal');
       showToast(hadReminder ? 'Link saved with reminder.' : 'Link saved.');
       await loadLinks();
     } catch (err) {
@@ -1283,6 +1373,10 @@
   }
 
   async function openSettings() {
+    if (!$('settingsModal')) {
+      window.location.assign('/library?action=settings');
+      return;
+    }
     openModal('settingsModal', '#digestTimeInput');
     populateTimezoneOptions();
     await loadProfileIntoSettings();
@@ -1424,7 +1518,7 @@
         showToast('Notification permission was not granted.', true);
         return false;
       }
-      const reg = state.swRegistration || await navigator.serviceWorker.register('/sw.js');
+      const reg = state.swRegistration || await navigator.serviceWorker.register(swScriptUrl());
       await Promise.race([
         navigator.serviceWorker.ready,
         new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), 8000))
@@ -1466,7 +1560,7 @@
   async function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     try {
-      state.swRegistration = await navigator.serviceWorker.register('/sw.js');
+      state.swRegistration = await navigator.serviceWorker.register(swScriptUrl());
       refreshPushUi();
     } catch (err) {
       console.warn('Service worker registration failed:', err);
@@ -1518,17 +1612,67 @@
     const m = sharedUrl.match(/https?:\/\/\S+/);
     if (m) url = m[0];
     if (!url) return false;
+    if (PAGE !== 'save') {
+      const q = new URLSearchParams();
+      q.set('url', url);
+      if (sharedTitle) q.set('title', sharedTitle);
+      window.location.replace('/save?' + q.toString());
+      return true;
+    }
     openAddModal({ url, note: (sharedTitle && sharedTitle !== url) ? sharedTitle : '' });
+    showToast('Shared link loaded — choose a reminder or save it.');
+    clearTransientQuery();
     return true;
   }
 
   async function handleActionParams() {
     const p = new URLSearchParams(window.location.search);
     const action = p.get('action');
-    if (action === 'new') { openAddModal(); return; }
-    if (action === 'settings') { await openSettings(); return; }
+    if (action === 'new') {
+      if (PAGE === 'save') {
+        openAddModal();
+        clearTransientQuery();
+      } else {
+        window.location.replace('/save');
+      }
+      return;
+    }
+    if (action === 'settings') {
+      if ($('settingsModal')) {
+        await openSettings();
+        clearTransientQuery();
+      } else {
+        window.location.replace('/library?action=settings');
+      }
+      return;
+    }
+    const mood = p.get('mood');
+    if (mood) {
+      const max = Number(mood);
+      if (!Number.isFinite(max) || max <= 0) {
+        clearTransientQuery();
+      } else if (!$('cards')) {
+        window.location.replace('/library?mood=' + encodeURIComponent(String(max)));
+        return;
+      } else {
+        state.maxMinsFilter = max;
+        state.selectedCategory = '__all__';
+        state.searchQuery = '';
+        const search = $('searchInput');
+        if (search) search.value = '';
+        applyMoodChipUI();
+        renderCatChips(true);
+        renderLinks(true);
+        showToast('Showing Java links up to ' + max + ' minutes.');
+        clearTransientQuery();
+      }
+    }
     const linkId = p.get('link');
     if (linkId) {
+      if (PAGE !== 'library') {
+        window.location.replace('/library?link=' + encodeURIComponent(linkId));
+        return;
+      }
       await loadLinks({ silent: true });
       const safeId = (window.CSS && typeof CSS.escape === 'function')
         ? CSS.escape(linkId)
@@ -1553,6 +1697,10 @@
   function applyMoodShortcut(maxMins) {
     const max = Number(maxMins);
     if (!Number.isFinite(max) || max <= 0) return;
+    if (!$('cards')) {
+      window.location.assign('/library?mood=' + encodeURIComponent(String(max)));
+      return;
+    }
     state.maxMinsFilter = max;
     state.selectedCategory = '__all__';
     state.searchQuery = '';
@@ -1613,6 +1761,167 @@
       state.profile = null;
     }
     updateDigestSummary();
+  }
+
+  // ── Java lab (hero interactive demo) ─────────────────────────────────────
+  const JAVA_SAMPLES = {
+    hello: {
+      file: 'Hello.java',
+      html: '<span class="tok-kw">public class</span> <span class="tok-type">Hello</span> {\n' +
+        '  <span class="tok-kw">public static void</span> <span class="tok-fn">main</span>(String[] args) {\n' +
+        '    System.out.<span class="tok-fn">println</span>(<span class="tok-str">"Hello, LinkRet!"</span>);\n' +
+        '  }\n' +
+        '}',
+      output: ['Hello, LinkRet!', 'JVM: OpenJDK 21 · virtual threads ready']
+    },
+    threads: {
+      file: 'Threads.java',
+      html: '<span class="tok-kw">import</span> java.util.concurrent.*;\n\n' +
+        '<span class="tok-kw">public class</span> <span class="tok-type">Threads</span> {\n' +
+        '  <span class="tok-kw">public static void</span> <span class="tok-fn">main</span>(String[] args) <span class="tok-kw">throws</span> Exception {\n' +
+        '    <span class="tok-kw">try</span> (<span class="tok-kw">var</span> pool = Executors.<span class="tok-fn">newVirtualThreadPerTaskExecutor</span>()) {\n' +
+        '      <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">1</span>; i &lt;= <span class="tok-num">3</span>; i++) {\n' +
+        '        <span class="tok-kw">int</span> id = i;\n' +
+        '        pool.<span class="tok-fn">submit</span>(() -&gt; System.out.<span class="tok-fn">println</span>(<span class="tok-str">"Reading link "</span> + id));\n' +
+        '      }\n' +
+        '    }\n' +
+        '  }\n' +
+        '}',
+      output: ['Reading link 1', 'Reading link 2', 'Reading link 3', '3 virtual threads · zero platform threads blocked']
+    },
+    spring: {
+      file: 'Api.java',
+      html: '<span class="tok-ann">@RestController</span>\n' +
+        '<span class="tok-ann">@RequestMapping</span>(<span class="tok-str">"/api/links"</span>)\n' +
+        '<span class="tok-kw">public class</span> <span class="tok-type">LinkController</span> {\n' +
+        '  <span class="tok-kw">private final</span> LinkService service;\n\n' +
+        '  <span class="tok-ann">@GetMapping</span>(<span class="tok-str">"/library"</span>)\n' +
+        '  <span class="tok-kw">public</span> Map&lt;String, List&lt;Link&gt;&gt; <span class="tok-fn">library</span>() {\n' +
+        '    <span class="tok-kw">return</span> service.<span class="tok-fn">getLibraryGroupedByTopic</span>();\n' +
+        '  }\n' +
+        '}',
+      output: ['GET /api/links/library → 200 OK', '{ "Spring Boot": [ ... ], "Core Java": [ ... ] }', 'Spring Boot 3.5 · Java 21 LTS']
+    }
+  };
+  let javaLabTimers = [];
+  let javaLabActive = 'hello';
+
+  function clearJavaLabTimers() {
+    javaLabTimers.forEach((t) => clearTimeout(t));
+    javaLabTimers = [];
+  }
+
+  function resetJavaOutput() {
+    const out = $('javaDemoOutput');
+    if (!out) return;
+    out.textContent = '$ Press Run to compile & run';
+    out.classList.remove('is-running', 'is-done');
+  }
+
+  function setJavaRunBusy(busy) {
+    const btn = $('javaRunBtn');
+    const label = $('javaRunLabel');
+    if (btn) {
+      btn.disabled = busy;
+      btn.setAttribute('aria-busy', String(busy));
+    }
+    if (label) label.textContent = busy ? 'Running' : 'Run';
+  }
+
+  function renderJavaSample(key) {
+    const sample = JAVA_SAMPLES[key] || JAVA_SAMPLES.hello;
+    javaLabActive = JAVA_SAMPLES[key] ? key : 'hello';
+    clearJavaLabTimers();
+    setJavaRunBusy(false);
+    const code = $('javaDemoCode');
+    const file = $('javaDemoFile');
+    if (file) file.textContent = sample.file;
+    if (code) code.innerHTML = sample.html;
+    document.querySelectorAll('.code-tab').forEach((tab) => {
+      const active = tab.dataset.sample === javaLabActive;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    resetJavaOutput();
+  }
+
+  function runJavaSample() {
+    const sample = JAVA_SAMPLES[javaLabActive] || JAVA_SAMPLES.hello;
+    const out = $('javaDemoOutput');
+    if (!out) return;
+    clearJavaLabTimers();
+    const prompt = '$ javac ' + sample.file + ' && java ' + sample.file.replace(/\.java$/, '');
+    out.classList.add('is-running');
+    out.classList.remove('is-done');
+    out.textContent = prompt;
+    setJavaRunBusy(true);
+
+    if (reduceMotion()) {
+      out.textContent = prompt + '\n' + sample.output.join('\n');
+      out.classList.remove('is-running');
+      out.classList.add('is-done');
+      setJavaRunBusy(false);
+      return;
+    }
+
+    let delay = 280;
+    sample.output.forEach((line, idx) => {
+      const t = setTimeout(() => {
+        out.textContent += '\n' + line;
+        if (idx === sample.output.length - 1) {
+          out.classList.remove('is-running');
+          out.classList.add('is-done');
+          setJavaRunBusy(false);
+        }
+      }, delay);
+      javaLabTimers.push(t);
+      delay += 360;
+    });
+  }
+
+  function setupJavaLab() {
+    if (!$('javaDemoCode') || !$('javaRunBtn')) return;
+    renderJavaSample('hello');
+  }
+
+  function fillSaveExample(btn) {
+    const form = $('addForm');
+    if (!form) return;
+    const wrap = $('saveFormWrap'); if (wrap) wrap.classList.remove('hidden');
+    const success = $('saveSuccess'); if (success) success.classList.add('hidden');
+    const err = $('addError'); if (err) { err.classList.add('hidden'); err.textContent = ''; }
+    const urlInput = $('urlInput');
+    const noteInput = $('noteInput');
+    if (urlInput) urlInput.value = btn.dataset.url || '';
+    if (noteInput) noteInput.value = btn.dataset.note || '';
+    const cat = normCat(btn.dataset.category || '');
+    if (cat) {
+      addCat(cat);
+      state.selectedCategoryForSave = cat;
+    }
+    const nc = $('newCategoryInline'); if (nc) nc.value = '';
+    state.lastPickerSig = '';
+    renderCatPicker(true);
+    setNoAlert();
+    showToast('Example filled — tweak the note or reminder, then save.');
+    if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
+      form.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    } else if (noteInput) {
+      noteInput.focus({ preventScroll: true });
+    }
+  }
+
+  function resetSaveForAnother() {
+    const wrap = $('saveFormWrap'); if (wrap) wrap.classList.remove('hidden');
+    const success = $('saveSuccess'); if (success) success.classList.add('hidden');
+    const form = $('addForm'); if (form) form.reset();
+    const err = $('addError'); if (err) { err.classList.add('hidden'); err.textContent = ''; }
+    state.selectedCategoryForSave = 'General';
+    state.lastPickerSig = '';
+    renderCatPicker(true);
+    setNoAlert();
+    if (wrap) wrap.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    const urlInput = $('urlInput'); if (urlInput) urlInput.focus({ preventScroll: true });
   }
 
   // ── Event wiring ─────────────────────────────────────────────────────────
@@ -1705,6 +2014,8 @@
     on('editForm', 'submit', submitEditForm);
     on('editReminderSelect', 'change', handleEditReminderChange);
     on('settingsForm', 'submit', saveSettings);
+    on('javaRunBtn', 'click', runJavaSample);
+    on('saveAnotherBtn', 'click', resetSaveForAnother);
 
     on('cards', 'click', (e) => {
       const btn = e.target.closest('[data-action]');
@@ -1722,6 +2033,10 @@
       if (scroll) { e.preventDefault(); scrollToSection(scroll.dataset.target); return; }
       const mood = e.target.closest('.js-mood-shortcut');
       if (mood) { e.preventDefault(); applyMoodShortcut(mood.dataset.maxMins); return; }
+      const fill = e.target.closest('.js-fill-link');
+      if (fill) { e.preventDefault(); fillSaveExample(fill); return; }
+      const codeTab = e.target.closest('.code-tab');
+      if (codeTab) { e.preventDefault(); renderJavaSample(codeTab.dataset.sample || 'hello'); return; }
     });
 
     document.addEventListener('keydown', (e) => {
@@ -1740,12 +2055,13 @@
   async function init() {
     document.documentElement.classList.add('js-ready');
     document.querySelectorAll('.modal').forEach((m) => m.setAttribute('aria-hidden', 'true'));
-    state.categories = loadCatsFromStorage();
+    state.categories = mergeCats(DEFAULT_CATEGORIES, loadCatsFromStorage());
     state.notifiedKeys = loadFiredAlertKeys();
 
     bindEvents();
     setupScroll();
     setupReveal();
+    setupJavaLab();
     renderCatChips(true);
     renderCatPicker(true);
     applyMoodChipUI();

@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-labelledby="deskTitle deskDesc">
+  <title id="deskTitle">Java study desk illustration</title>
+  <desc id="deskDesc">A laptop showing Java code, a coffee mug, Java books and a reminder card.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e6f5fb"/>
+      <stop offset="100%" stop-color="#fff3e4"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f2c42"/>
+      <stop offset="100%" stop-color="#071b2a"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d7e7ef"/>
+      <stop offset="100%" stop-color="#a9c4d2"/>
+    </linearGradient>
+    <linearGradient id="blueBook" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f8db4"/>
+      <stop offset="100%" stop-color="#00536d"/>
+    </linearGradient>
+    <linearGradient id="amberBook" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffb347"/>
+      <stop offset="100%" stop-color="#d75d00"/>
+    </linearGradient>
+    <linearGradient id="mug" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#12a0c9"/>
+      <stop offset="100%" stop-color="#00546e"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0b3550" flood-opacity="0.2"/>
+    </filter>
+    <filter id="smallShadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0b3550" flood-opacity="0.18"/>
+    </filter>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <style>
+      .float { animation: float 6s ease-in-out infinite; }
+      .float-alt { animation: float 7.2s ease-in-out infinite 0.8s; }
+      .steam { animation: steam 4.2s ease-in-out infinite; }
+      .blink { animation: blink 1.6s steps(1, end) infinite; }
+      @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-8px); }
+      }
+      @keyframes steam {
+        0%, 100% { opacity: 0.72; transform: translateY(0); }
+        50% { opacity: 0.28; transform: translateY(-10px); }
+      }
+      @keyframes blink {
+        0%, 49% { opacity: 1; }
+        50%, 100% { opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <rect x="8" y="8" width="544" height="404" rx="38" fill="url(#bg)"/>
+  <circle cx="446" cy="78" r="92" fill="#ffffff" opacity="0.55"/>
+  <circle cx="94" cy="342" r="86" fill="#ffffff" opacity="0.45"/>
+
+  <!-- Ground shadow -->
+  <ellipse cx="282" cy="358" rx="222" ry="30" fill="#0b3550" opacity="0.16" filter="url(#blur)"/>
+
+  <!-- Books right -->
+  <g transform="translate(404 246) rotate(4)" filter="url(#smallShadow)">
+    <rect x="0" y="66" width="128" height="30" rx="9" fill="#0b3c52"/>
+    <rect x="10" y="70" width="108" height="5" rx="2.5" fill="#2b8cae" opacity="0.6"/>
+    <rect x="4" y="34" width="120" height="30" rx="9" fill="url(#amberBook)"/>
+    <rect x="14" y="38" width="100" height="5" rx="2.5" fill="#fff4e6" opacity="0.55"/>
+    <rect x="0" y="2" width="112" height="30" rx="9" fill="url(#blueBook)"/>
+    <rect x="10" y="6" width="92" height="5" rx="2.5" fill="#9de5fa" opacity="0.55"/>
+    <text x="18" y="24" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="800" fill="#ffffff" letter-spacing="0.5">JVM</text>
+    <text x="24" y="56" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" fill="#ffffff" letter-spacing="0.3">Spring</text>
+    <text x="18" y="88" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" fill="#e8f8ff" letter-spacing="0.3">Java 21</text>
+  </g>
+
+  <!-- Laptop -->
+  <g filter="url(#shadow)">
+    <rect x="106" y="92" width="304" height="198" rx="18" fill="#173a52"/>
+    <rect x="114" y="100" width="288" height="178" rx="11" fill="url(#screen)"/>
+    <circle cx="126" cy="112" r="4" fill="#ff6b5e"/>
+    <circle cx="140" cy="112" r="4" fill="#ffbd2e"/>
+    <circle cx="154" cy="112" r="4" fill="#2ac769"/>
+    <rect x="172" y="105" width="92" height="15" rx="7.5" fill="#ffffff" opacity="0.12"/>
+    <text x="218" y="116" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#d6effa">Hello.java</text>
+
+    <!-- Code lines -->
+    <g font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="600">
+      <text x="134" y="150" fill="#7dd3fc">public class</text>
+      <text x="226" y="150" fill="#ffd08a">Hello</text>
+      <text x="265" y="150" fill="#d6effa">{"{"}</text>
+      <text x="154" y="172" fill="#7dd3fc">public static void</text>
+      <text x="285" y="172" fill="#ffd08a">main</text>
+      <text x="318" y="172" fill="#d6effa">(String[] a) {"{"}</text>
+      <text x="174" y="194" fill="#9fe3c0">System</text>
+      <text x="224" y="194" fill="#d6effa">.out.println(</text>
+      <text x="310" y="194" fill="#ffb86b">"Saved!"</text>
+      <text x="367" y="194" fill="#d6effa">);</text>
+      <text x="154" y="216" fill="#d6effa">{"}"}</text>
+      <text x="134" y="238" fill="#d6effa">{"}"}</text>
+    </g>
+    <rect class="blink" x="158" y="226" width="7" height="15" rx="2" fill="#7dd3fc"/>
+
+    <rect x="134" y="256" width="248" height="1" fill="#ffffff" opacity="0.1"/>
+    <text x="134" y="272" font-family="Consolas, 'Courier New', monospace" font-size="9.5" fill="#8fb7ca">$ java Hello.java</text>
+    <circle cx="378" cy="268" r="4" fill="#2ac769"/>
+    <rect x="88" y="286" width="340" height="18" rx="9" fill="url(#base)"/>
+    <rect x="252" y="286" width="52" height="7" rx="3.5" fill="#7fa5b8" opacity="0.6"/>
+  </g>
+
+  <!-- Coffee mug -->
+  <g transform="translate(62 246)" filter="url(#smallShadow)">
+    <path d="M78 30c28-4 34 34 8 42" fill="none" stroke="#006a8a" stroke-width="14" stroke-linecap="round"/>
+    <rect x="16" y="12" width="72" height="74" rx="16" fill="url(#mug)"/>
+    <ellipse cx="52" cy="16" rx="36" ry="11" fill="#003e53"/>
+    <ellipse cx="52" cy="16" rx="30" ry="7.5" fill="#e76f00"/>
+    <path d="M26 30c1 20 3 34 7 44" fill="none" stroke="#8ee3fa" stroke-width="5" stroke-linecap="round" opacity="0.3"/>
+    <g class="steam" fill="none" stroke="#e76f00" stroke-width="6" stroke-linecap="round" opacity="0.6">
+      <path d="M36 2C28-10 41-16 34-30"/>
+      <path d="M62 2C54-10 67-16 60-30"/>
+    </g>
+  </g>
+
+  <!-- Floating reminder card -->
+  <g class="float" transform="translate(364 56) rotate(5)" filter="url(#smallShadow)">
+    <rect width="150" height="70" rx="20" fill="#ffffff"/>
+    <circle cx="28" cy="35" r="15" fill="#fff1e3"/>
+    <path d="M28 26v10l6 4" fill="none" stroke="#e76f00" stroke-width="3" stroke-linecap="round"/>
+    <text x="52" y="32" font-family="'Segoe UI', Arial, sans-serif" font-size="12" font-weight="700" fill="#0b2236">Reminder due</text>
+    <text x="52" y="48" font-family="'Segoe UI', Arial, sans-serif" font-size="10" fill="#5b7383">Tonight · 8 PM</text>
+    <circle cx="132" cy="14" r="7" fill="#e76f00"/>
+  </g>
+
+  <!-- Floating bookmark / link chip -->
+  <g class="float-alt" transform="translate(38 92) rotate(-6)" filter="url(#smallShadow)">
+    <rect width="112" height="46" rx="23" fill="#0b2236"/>
+    <path d="M22 15c-5 2-8 8-5 14l9 9c4 4 10 4 14 0l5-5" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 14l5-5c4-4 10-4 14 0l5 5c3 5 2 10-2 14l-5 5" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/>
+    <text x="58" y="28" font-family="'Segoe UI', Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff">Saved</text>
+  </g>
+
+  <!-- Leaf + sparkles -->
+  <g transform="translate(342 316) rotate(-14)">
+    <path d="M0 26C0 8 15-2 32 0 32 18 20 32 4 32 2 32 0 29 0 26Z" fill="#5bbf8a"/>
+    <path d="M6 26C12 19 20 11 28 5" stroke="#e9fbf1" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+  <g stroke="#e76f00" stroke-width="3" stroke-linecap="round" opacity="0.7">
+    <path d="M490 188v14M483 195h14"/>
+    <path d="M108 334v12M102 340h12"/>
+  </g>
+</svg>

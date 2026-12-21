@@ -1,13 +1,33 @@
-// LinkRet service worker: offline shell, Web Push and notification clicks.
-const CACHE_VERSION = 'linkret-shell-v4';
+// LinkRet.java service worker: offline shell, Web Push and notification clicks.
+const CACHE_VERSION = 'linkret-shell-v7';
+// Optional cross-origin backend when the PWA is hosted separately from the API.
+const API_BASE = (() => {
+  try {
+    const raw = new URL(self.location.href).searchParams.get('apiBase') || '';
+    if (!raw) return '';
+    const u = new URL(raw, self.location.origin);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    return u.origin + u.pathname.replace(/\/+$/, '');
+  } catch (_) {
+    return '';
+  }
+})();
+const apiUrl = (path) => API_BASE + path;
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/save',
+  '/save.html',
+  '/library',
+  '/library.html',
+  '/config.js',
   '/styles.css',
   '/app.js',
   '/manifest.json',
   '/favicon-32.png',
   '/og-image.png',
+  '/images/hero-java-coffee.svg',
+  '/images/hero-java-desk.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
@@ -60,18 +80,36 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/h2-console')) return;
 
-  // Navigations: network first so fresh HTML is always used; fall back to the cached shell offline.
+  // Navigations: network first so fresh HTML is always used; fall back to the matching
+  // cached page (save / library / home) when offline.
   if (request.mode === 'navigate') {
+    const path = url.pathname === '/' ? '/index.html' : url.pathname;
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put('/index.html', copy)).catch(() => {});
+            caches.open(CACHE_VERSION).then((cache) => cache.put(path, copy)).catch(() => {});
           }
           return response;
         })
-        .catch(() => caches.match('/index.html').then((cached) => cached || caches.match('/')))
+        .catch(async () => {
+          const cache = await caches.open(CACHE_VERSION);
+          const direct = await cache.match(path, { ignoreSearch: true });
+          if (direct) return direct;
+          if (url.pathname.startsWith('/save')) {
+            const save = await cache.match('/save.html');
+            if (save) return save;
+          }
+          if (url.pathname.startsWith('/library')) {
+            const library = await cache.match('/library.html');
+            if (library) return library;
+          }
+          return (await cache.match('/index.html')) || (await cache.match('/')) || new Response('', {
+            status: 503,
+            statusText: 'Offline'
+          });
+        })
     );
     return;
   }
@@ -170,7 +208,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil((async () => {
     try {
       const oldSub = event.oldSubscription;
-      const configRes = await fetch('/api/profile/push-config');
+      const configRes = await fetch(apiUrl('/api/profile/push-config'));
       const config = await configRes.json();
       if (!config || !config.configured || !config.vapidPublicKey) return;
 
@@ -182,7 +220,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
         userVisibleOnly: true,
         applicationServerKey
       });
-      await fetch('/api/profile/push-subscription', {
+      await fetch(apiUrl('/api/profile/push-subscription'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pushSubscriptionJson: JSON.stringify(subscription) })

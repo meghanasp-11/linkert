@@ -1,21 +1,28 @@
-/* LinkRet Chrome extension popup — matches the Apple-inspired PWA design system. */
+/* LinkRet.java Chrome extension popup — Java blue + amber design system. */
 :root {
-  --ink: #1d1d1f;
-  --ink-2: #6e6e73;
-  --ink-3: #86868b;
+  --ink: #0b2236;
+  --ink-2: #4d6273;
+  --ink-3: #7b8d9b;
   --surface: #ffffff;
-  --surface-2: #f5f5f7;
-  --line: rgba(0, 0, 0, 0.08);
-  --line-strong: rgba(0, 0, 0, 0.16);
-  --accent: #0071e3;
-  --accent-hover: #0077ed;
-  --berry: #8a1538;
-  --berry-soft: #fbeef2;
+  --surface-2: #f2f8fb;
+  --line: rgba(11, 34, 54, 0.09);
+  --line-strong: rgba(11, 34, 54, 0.18);
+  --accent: #007396;
+  --accent-hover: #0087b0;
+  --berry: #b85c00;
+  --berry-soft: #fff1e2;
   --success: #1a7f37;
   --warning: #8a5a00;
   --danger: #b42318;
   --radius-pill: 980px;
   color-scheme: light;
+}
+
+.top-title span {
+  color: #e76f00;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 0.82em;
+  letter-spacing: -0.04em;
 }
 
 * {
@@ -112,7 +119,7 @@ input:focus,
 select:focus {
   background: #fff;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+  box-shadow: 0 0 0 3px rgba(0, 115, 150, 0.16);
 }
 
 input::placeholder {
@@ -363,7 +370,7 @@ input::placeholder {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(0, 113, 227, 0.5);
+  outline: 3px solid rgba(0, 115, 150, 0.5);
   outline-offset: 2px;
 }
 

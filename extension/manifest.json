@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "LinkRet Quick Save",
+  "name": "LinkRet.java Quick Save",
   "version": "0.2.0",
-  "description": "Save the current tab to LinkRet with a smart reminder.",
+  "description": "Save the current Java page to your LinkRet library with a smart reminder.",
   "icons": {
     "16": "icon-16.png",
     "32": "icon-32.png",
@@ -10,7 +10,7 @@
     "128": "icon-128.png"
   },
   "action": {
-    "default_title": "Save to LinkRet",
+    "default_title": "Save Java page to LinkRet",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icon-16.png",

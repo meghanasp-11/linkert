@@ -1,0 +1,10 @@
+# Keep the Docker build context small and free of local/secret files.
+.git
+.gitignore
+.idea
+.vscode
+.env
+.env.*
+target
+extension
+*.log

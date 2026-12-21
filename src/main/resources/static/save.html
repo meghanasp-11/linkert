@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <title>Save a Java link — LinkRet.java</title>
+  <meta name="description" content="Save an Oracle doc, Spring Boot guide, JVM deep dive or Java conference talk to LinkRet. Choose a Java topic, add a note and set a smart reminder in seconds." />
+  <meta name="theme-color" content="#f4fafd" />
+  <meta name="color-scheme" content="light" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LinkRet.java" />
+  <link rel="canonical" href="/save" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-page="save">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <!-- Top navigation -->
+  <header class="nav" id="siteNav">
+    <div class="nav-inner">
+      <a href="/" class="nav-brand" aria-label="LinkRet.java — home">
+        <img class="nav-logo-img" src="/icons/icon-192.png" width="28" height="28" alt="" />
+        <span class="nav-wordmark">LinkRet<span class="nav-java-dot" aria-hidden="true">.java</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/#features">Features</a>
+        <a href="/#how-it-works">How it works</a>
+        <a href="/#toolkit">Toolkit</a>
+        <a href="/#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="nav-pill" href="/library" aria-label="Open saved Java library">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 4.5h4v11H4zM11 4.5h5v11h-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M5.7 7h.6M12.7 7h1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <span>Library</span>
+        </a>
+        <a id="navSaveLink" class="btn btn-primary btn-sm" href="/save" aria-current="page">
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          Save Link
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero page-hero--save" aria-labelledby="save-heading">
+      <div class="page-hero-inner">
+        <div class="page-hero-copy">
+          <p class="eyebrow"><span class="eyebrow-badge">Save link</span> Capture a Java gem</p>
+          <h1 class="page-title" id="save-heading">Save a Java link worth returning to.</h1>
+          <p class="page-sub">Paste an Oracle doc, Spring Boot guide, JVM deep dive or conference talk. LinkRet captures the title, preview and read time in the background &mdash; and nudges you when it&rsquo;s time to read.</p>
+          <ul class="page-hero-points">
+            <li>Instant capture, Java metadata enrichment in the background</li>
+            <li>Pick a Java topic or let LinkRet auto-classify it</li>
+            <li>No alert, tonight, this weekend, a custom timer or digest</li>
+          </ul>
+        </div>
+        <figure class="page-hero-art page-hero-art--save">
+          <img src="/images/hero-java-coffee.svg" width="560" height="560" alt="A blue Java coffee cup with amber steam and floating code cards" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="save-section" aria-label="Save a Java link form">
+      <div class="save-grid">
+        <div class="save-card">
+          <div id="saveFormWrap">
+            <div class="save-card-head">
+              <div>
+                <p class="eyebrow">New link</p>
+                <h2 class="save-card-title">Add to your Java library</h2>
+              </div>
+              <span class="save-card-chip">Java 21 &middot; Spring Boot</span>
+            </div>
+
+            <form id="addForm" class="form-stack save-form" novalidate>
+              <label class="form-field">
+                <span class="field-label">URL <span class="req" aria-label="required">*</span></span>
+                <input id="urlInput" class="field-input" type="url" name="url" placeholder="https://docs.oracle.com/en/java/…" autocomplete="url" required />
+                <span class="field-hint">Any public http or https link &mdash; docs, blogs, GitHub repos, YouTube talks and more.</span>
+              </label>
+
+              <label class="form-field">
+                <span class="field-label">Note <span class="field-opt">(optional)</span></span>
+                <input id="noteInput" class="field-input" type="text" name="userNote" maxlength="500" placeholder="Why did you save this? e.g. Read before the Spring upgrade" />
+              </label>
+
+              <div class="form-field">
+                <span class="field-label">Java topic</span>
+                <div id="categoryPicker" class="chip-row chip-row--wrap" role="group" aria-label="Choose a Java topic"></div>
+                <div class="inline-cat-row">
+                  <input id="newCategoryInline" class="field-input" type="text" maxlength="40" placeholder="Or name a new topic, e.g. JVM GC" aria-label="New topic name" />
+                  <button type="button" id="useNewCategoryBtn" class="pill-btn pill-ghost">Use</button>
+                </div>
+                <p id="categoryHint" class="field-hint"></p>
+              </div>
+
+              <div class="form-field">
+                <span class="field-label">Reminder <span class="field-opt">(optional)</span></span>
+                <div id="quickTimerChips" class="chip-row chip-row--wrap" role="group" aria-label="Reminder options">
+                  <button type="button" class="timer-chip cat-chip active" data-timer="none" aria-pressed="true">No alert</button>
+                  <button type="button" class="timer-chip cat-chip" data-timer="30" aria-pressed="false">30 min</button>
+                  <button type="button" class="timer-chip cat-chip" data-timer="60" aria-pressed="false">1 hr</button>
+                  <button type="button" class="timer-chip cat-chip" data-timer="120" aria-pressed="false">2 hr</button>
+                  <button type="button" class="timer-chip cat-chip" data-timer="tomorrow" aria-pressed="false">Tomorrow 9 AM</button>
+                  <button type="button" class="timer-chip cat-chip" data-timer="tonight" aria-pressed="false">Tonight 8 PM</button>
+                  <button type="button" class="timer-chip cat-chip" data-timer="weekend" aria-pressed="false">This weekend</button>
+                  <button type="button" class="timer-chip cat-chip" data-timer="digest" aria-pressed="false">Digest</button>
+                </div>
+
+                <div class="custom-timer-block">
+                  <div class="custom-timer-row">
+                    <label class="field-hint" for="customTimerValue">Custom timer</label>
+                    <div class="timer-inputs">
+                      <input id="customTimerValue" class="field-input" type="number" min="1" max="10080" inputmode="numeric" placeholder="45" aria-label="Custom timer value" />
+                      <select id="customTimerUnit" class="field-input" aria-label="Timer unit">
+                        <option value="minutes">min</option>
+                        <option value="hours">hr</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="custom-timer-row">
+                    <label class="field-hint" for="remindAtInput">Exact date &amp; time</label>
+                    <input id="remindAtInput" class="field-input" type="datetime-local" aria-label="Exact reminder date and time" />
+                  </div>
+                </div>
+
+                <div id="remindPreview" class="remind-chip" aria-live="polite">No alert &mdash; saved to your Java library.</div>
+              </div>
+
+              <div id="addError" class="form-error hidden" role="alert"></div>
+
+              <div class="form-actions save-form-actions">
+                <a class="pill-btn pill-ghost" href="/library">Open library</a>
+                <button type="submit" id="saveBtn" class="pill-btn pill-primary">Save link</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="saveSuccess" class="save-success hidden" role="status" aria-live="polite">
+            <div class="save-success-badge" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <p class="eyebrow">Saved to your Java library</p>
+            <h2 class="save-card-title" id="saveSuccessTitle">Link added. Nice pick.</h2>
+            <p id="saveSuccessMeta" class="save-success-meta"></p>
+            <p id="saveSuccessUrl" class="save-success-url"></p>
+            <div class="save-success-actions">
+              <a id="saveLibraryLink" class="btn btn-primary" href="/library">Open my library</a>
+              <button id="saveAnotherBtn" class="btn btn-ghost" type="button">Save another link</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="save-aside" aria-label="Java link ideas and shelf summary">
+          <section class="save-aside-card" aria-labelledby="examples-heading">
+            <p class="eyebrow">Try one</p>
+            <h2 class="aside-title" id="examples-heading">Java starter links</h2>
+            <p class="aside-copy">Tap an example to fill the form, then tweak the note or reminder.</p>
+            <div class="example-list">
+              <button type="button" class="example-link js-fill-link"
+                data-url="https://docs.oracle.com/javase/tutorial/"
+                data-note="Core Java tutorial refresher"
+                data-category="Core Java">
+                <span class="example-tag">Core Java</span>
+                <span class="example-title">Oracle Java Tutorials</span>
+                <span class="example-meta">docs.oracle.com &middot; reference</span>
+              </button>
+              <button type="button" class="example-link js-fill-link"
+                data-url="https://spring.io/guides"
+                data-note="Pick one Spring Boot guide for the weekend"
+                data-category="Spring Boot">
+                <span class="example-tag">Spring Boot</span>
+                <span class="example-title">Spring Guides</span>
+                <span class="example-meta">spring.io &middot; guided build</span>
+              </button>
+              <button type="button" class="example-link js-fill-link"
+                data-url="https://openjdk.org/jeps/444"
+                data-note="Virtual threads deep dive for the concurrency notes"
+                data-category="Concurrency">
+                <span class="example-tag">Concurrency</span>
+                <span class="example-title">JEP 444: Virtual Threads</span>
+                <span class="example-meta">openjdk.org &middot; JEP</span>
+              </button>
+              <button type="button" class="example-link js-fill-link"
+                data-url="https://openjdk.org/jeps/441"
+                data-note="Pattern matching for switch — Java 21"
+                data-category="Java 21">
+                <span class="example-tag">Java 21</span>
+                <span class="example-title">JEP 441: Pattern Matching for switch</span>
+                <span class="example-meta">openjdk.org &middot; JEP</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="save-aside-card save-shelf-card" aria-labelledby="shelf-heading">
+            <p class="eyebrow">Your shelf</p>
+            <h2 class="aside-title" id="shelf-heading">At a glance</h2>
+            <dl class="shelf-stats">
+              <div>
+                <dt>Java links saved</dt>
+                <dd id="saveShelfCount">0</dd>
+              </div>
+              <div>
+                <dt>Reminders set</dt>
+                <dd id="saveShelfReminders">0</dd>
+              </div>
+            </dl>
+            <p class="aside-copy" id="saveDigestNote">Set digest days and Web Push from the library settings.</p>
+            <a class="aside-link" href="/library?action=settings">Open digest &amp; notification settings <span aria-hidden="true">&rsaquo;</span></a>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="page-footer" role="contentinfo">
+    <div class="page-footer-inner">
+      <div class="footer-brand">
+        <a href="/" class="footer-brand-link" aria-label="LinkRet.java — home">
+          <img src="/icons/icon-192.png" width="28" height="28" alt="" />
+          <span>LinkRet<span class="nav-java-dot" aria-hidden="true">.java</span></span>
+        </a>
+        <p>Save the Java you mean to read.<br />Every link, right on time.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <div class="footer-col">
+          <span class="footer-col-title">Explore</span>
+          <a href="/#features">Features</a>
+          <a href="/#how-it-works">How it works</a>
+          <a href="/#toolkit">Toolkit</a>
+          <a href="/#faq">FAQ</a>
+        </div>
+        <div class="footer-col">
+          <span class="footer-col-title">Actions</span>
+          <a href="/save">Save a Java link</a>
+          <a href="/library">Saved library</a>
+          <a href="/library?action=settings">Settings</a>
+        </div>
+      </nav>
+    </div>
+    <div class="page-footer-base">
+      <span>&copy; 2026 LinkRet. Built with Java 21 + Spring Boot.</span>
+      <span>Works offline as an installable PWA.</span>
+    </div>
+  </footer>
+
+  <!-- Notification stack -->
+  <div id="notifStack" class="notif-stack" aria-live="assertive" aria-label="Link reminders"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/config.js"></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
