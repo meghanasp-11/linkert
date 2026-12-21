@@ -1,12 +1,18 @@
-// LinkRet Chrome Extension (MV3) popup
+// LinkRet Chrome Extension (MV3) popup — quick save with smart reminder presets.
 (() => {
+  'use strict';
+
   const CATEGORIES_KEY = 'linkret.categories.v1';
+  const API_BASE_KEY = 'linkretApiBase';
+  const DEFAULT_API_BASE = 'http://localhost:8080';
+  const MAX_URL_LENGTH = 2048;
 
   const urlEl = document.getElementById('url');
   const noteEl = document.getElementById('note');
   const titleMetaEl = document.getElementById('titleMeta');
   const statusEl = document.getElementById('status');
   const saveBtn = document.getElementById('saveBtn');
+  const openAppBtn = document.getElementById('openAppBtn');
   const apiBaseEl = document.getElementById('apiBase');
   const remindAtInput = document.getElementById('remindAtInput');
   const remindPreview = document.getElementById('remindPreview');
@@ -19,27 +25,67 @@
 
   let currentTitle = '';
   let remindAt = null; // ISO string or null
-  let remindMode = 'none'; // none | quick | custom | datetime
+  let remindMode = 'none'; // none | quick | custom | datetime | preset
+  let remindPreset = null; // TONIGHT | WEEKEND | DIGEST
   let categories = [];
   let selectedCategory = 'General';
+  let savedApiBase = DEFAULT_API_BASE;
+  let lastSavedLinkId = null;
 
-  function setStatus(msg, isError = false) {
+  const reduceMotion = () =>
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setStatus(msg, kind = '') {
     statusEl.textContent = msg || '';
-    statusEl.className = 'status' + (isError ? ' error' : '');
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
   }
 
   function fmtDate(iso) {
     if (!iso) return '';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return d.toLocaleString([], {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
   }
 
   function toLocalDateTimeInputValue(date) {
     const d = new Date(date);
     d.setSeconds(0, 0);
     const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function computeTonight() {
+    const now = new Date();
+    const t = new Date(now);
+    t.setHours(20, 0, 0, 0);
+    if (now.getTime() >= t.getTime()) t.setDate(t.getDate() + 1);
+    return t;
+  }
+
+  function computeWeekend() {
+    const now = new Date();
+    const target = new Date(now);
+    target.setHours(10, 0, 0, 0);
+    const day = now.getDay(); // 6 = Saturday
+    if (day === 6 && now.getTime() < target.getTime()) return target;
+    const add = (6 - day + 7) % 7 || 7;
+    target.setDate(target.getDate() + add);
+    return target;
+  }
+
+  function computeTomorrowMorning() {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(9, 0, 0, 0);
+    return d;
   }
 
   function normalizeCategory(name) {
@@ -47,12 +93,18 @@
     if (!trimmed) return '';
     return trimmed.slice(0, 40);
   }
-  function catKey(name) { return normalizeCategory(name).toLowerCase(); }
 
-  function loadCategories() {
-    // chrome.storage is async; categories are loaded in init() via loadCategoriesAsync().
-    // This synchronous fallback returns the already-populated array for calls after init.
-    return categories;
+  function catKey(name) {
+    return normalizeCategory(name).toLowerCase();
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function persistCategories() {
@@ -67,20 +119,29 @@
     return new Promise((resolve) => {
       try {
         chrome.storage.local.get([CATEGORIES_KEY], (result) => {
-          if (chrome.runtime.lastError || !result || !result[CATEGORIES_KEY]) { resolve([]); return; }
+          if (chrome.runtime.lastError || !result || !result[CATEGORIES_KEY]) {
+            resolve([]);
+            return;
+          }
           const parsed = result[CATEGORIES_KEY];
-          if (!Array.isArray(parsed)) { resolve([]); return; }
+          if (!Array.isArray(parsed)) {
+            resolve([]);
+            return;
+          }
           const out = [];
           const seen = new Set();
           for (const item of parsed) {
             const n = normalizeCategory(item);
             const k = catKey(n);
             if (!n || seen.has(k)) continue;
-            seen.add(k); out.push(n);
+            seen.add(k);
+            out.push(n);
           }
           resolve(out);
         });
-      } catch (_) { resolve([]); }
+      } catch (_) {
+        resolve([]);
+      }
     });
   }
 
@@ -92,7 +153,8 @@
         const n = normalizeCategory(item);
         const k = catKey(n);
         if (!n || seen.has(k)) continue;
-        seen.add(k); out.push(n);
+        seen.add(k);
+        out.push(n);
       }
     }
     return out;
@@ -108,21 +170,16 @@
     return n;
   }
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
   function renderCategoryChips() {
     const all = mergeCategories(['General'], categories);
-    if (!all.some((c) => catKey(c) === catKey(selectedCategory))) selectedCategory = all[0] || 'General';
+    if (!all.some((c) => catKey(c) === catKey(selectedCategory))) {
+      selectedCategory = all[0] || 'General';
+    }
     categoryChipsEl.innerHTML = all.map((cat) => {
       const active = catKey(cat) === catKey(selectedCategory);
-      return `<button type="button" class="chip ${active ? 'active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+      return '<button type="button" class="chip' + (active ? ' active' : '') +
+        '" data-cat="' + escapeHtml(cat) + '" aria-pressed="' + active + '">' +
+        escapeHtml(cat) + '</button>';
     }).join('');
     categoryChipsEl.querySelectorAll('[data-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -134,8 +191,27 @@
   }
 
   function updatePreview() {
+    if (remindMode === 'preset' && remindPreset) {
+      if (remindPreset === 'DIGEST') {
+        remindPreview.textContent = 'Bundled into your next scheduled digest.';
+      } else if (remindPreset === 'TONIGHT') {
+        const t = computeTonight();
+        const today = t.toDateString() === new Date().toDateString();
+        remindPreview.textContent = (today ? 'Tonight' : 'Tomorrow') + ' at ' +
+          t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) +
+          ' (your LinkRet profile timezone).';
+      } else {
+        const t = computeWeekend();
+        remindPreview.textContent = 'Weekend of ' +
+          t.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) +
+          ' at ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+      }
+      remindPreview.className = 'preview ok';
+      return;
+    }
+
     if (!remindAt) {
-      remindPreview.textContent = 'No alert - saved to your list.';
+      remindPreview.textContent = 'No alert — saved to your library.';
       remindPreview.className = 'preview';
       return;
     }
@@ -145,23 +221,31 @@
       remindPreview.className = 'preview error';
       return;
     }
-    const d = new Date(remindAt);
-    if (d.getTime() <= Date.now()) {
-      remindPreview.textContent = 'Alert set for: ' + label + ' (time has passed; pick a future time).';
+    if (new Date(remindAt).getTime() <= Date.now()) {
+      remindPreview.textContent = 'Alert set for ' + label + ' (time has passed; pick a future time).';
       remindPreview.className = 'preview warn';
       return;
     }
-    remindPreview.textContent = 'Alert set for: ' + label;
+    remindPreview.textContent = 'Alert set for ' + label;
     remindPreview.className = 'preview ok';
   }
 
   function setActiveChip(selector, predicate) {
-    document.querySelectorAll(selector).forEach((btn) => btn.classList.toggle('active', predicate(btn)));
+    document.querySelectorAll(selector).forEach((btn) => {
+      const active = Boolean(predicate(btn));
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function clearPreset() {
+    remindPreset = null;
   }
 
   function setNoAlert() {
     remindAt = null;
     remindMode = 'none';
+    clearPreset();
     remindAtInput.value = '';
     customValueEl.value = '';
     setActiveChip('.timer-chip', (btn) => btn.dataset.timer === 'none');
@@ -171,49 +255,56 @@
   function setQuickTimer(minutes) {
     const mins = Number(minutes);
     if (!Number.isFinite(mins) || mins <= 0) return;
-    const d = new Date(Date.now() + mins * 60 * 1000);
+    const d = new Date(Date.now() + mins * 60000);
     remindAt = d.toISOString();
     remindMode = 'quick';
+    clearPreset();
+    customValueEl.value = '';
     remindAtInput.value = toLocalDateTimeInputValue(d);
     setActiveChip('.timer-chip', (btn) => {
       const t = btn.dataset.timer;
-      return t !== 'none' && t !== 'tomorrow' && Number(t) === mins;
+      return t !== 'none' && t !== 'tomorrow' && t !== 'tonight' && t !== 'weekend' && t !== 'digest' && Number(t) === mins;
     });
     updatePreview();
   }
 
   function setTomorrowMorning() {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(9, 0, 0, 0);
+    const d = computeTomorrowMorning();
     remindAt = d.toISOString();
     remindMode = 'quick';
+    clearPreset();
+    customValueEl.value = '';
     remindAtInput.value = toLocalDateTimeInputValue(d);
     setActiveChip('.timer-chip', (btn) => btn.dataset.timer === 'tomorrow');
+    updatePreview();
+  }
+
+  function setPresetReminder(preset) {
+    remindAt = null;
+    remindMode = 'preset';
+    remindPreset = preset;
+    customValueEl.value = '';
+    remindAtInput.value = '';
+    setActiveChip('.timer-chip', (btn) => btn.dataset.timer === String(preset || '').toLowerCase());
     updatePreview();
   }
 
   function applyCustomTimerAuto() {
     const raw = Number(customValueEl.value);
     if (!customValueEl.value || !Number.isFinite(raw) || raw <= 0) {
-      if (remindMode === 'custom') {
-        remindAt = null;
-        remindMode = 'none';
-        remindAtInput.value = '';
-        setActiveChip('.timer-chip', (btn) => btn.dataset.timer === 'none');
-        updatePreview();
-      }
+      if (remindMode === 'custom') setNoAlert();
       return;
     }
     const minutes = customUnitEl.value === 'hours' ? raw * 60 : raw;
     if (minutes > 60 * 24 * 30) {
-      setStatus('Custom timer is too large (max 30 days).', true);
+      setStatus('Custom timer is too large (max 30 days).', 'error');
       return;
     }
     setStatus('');
-    const d = new Date(Date.now() + minutes * 60 * 1000);
+    const d = new Date(Date.now() + minutes * 60000);
     remindAt = d.toISOString();
     remindMode = 'custom';
+    clearPreset();
     remindAtInput.value = toLocalDateTimeInputValue(d);
     setActiveChip('.timer-chip', () => false);
     updatePreview();
@@ -229,44 +320,68 @@
     if (Number.isNaN(d.getTime())) {
       remindAt = null;
       remindMode = 'datetime';
+      clearPreset();
       updatePreview();
       return;
     }
     remindAt = d.toISOString();
     remindMode = 'datetime';
+    clearPreset();
+    customValueEl.value = '';
     setActiveChip('.timer-chip', () => false);
     updatePreview();
   }
 
-  async function getActiveTab() {
-    try {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      return tabs && tabs[0] ? tabs[0] : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  async function loadApiBase() {
+  function getActiveTab() {
     return new Promise((resolve) => {
       try {
-        chrome.storage.sync.get(['linkretApiBase'], (result) => {
-          resolve(result && result.linkretApiBase ? result.linkretApiBase : 'http://localhost:8080');
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (chrome.runtime.lastError) { resolve(null); return; }
+          resolve(tabs && tabs[0] ? tabs[0] : null);
         });
       } catch (_) {
-        resolve('http://localhost:8080');
+        resolve(null);
       }
     });
   }
 
-  async function saveApiBase(value) {
+  function loadApiBase() {
     return new Promise((resolve) => {
       try {
-        chrome.storage.sync.set({ linkretApiBase: value }, () => resolve());
+        chrome.storage.sync.get([API_BASE_KEY], (result) => {
+          if (chrome.runtime.lastError || !result || !result[API_BASE_KEY]) {
+            resolve(DEFAULT_API_BASE);
+            return;
+          }
+          resolve(String(result[API_BASE_KEY]));
+        });
+      } catch (_) {
+        resolve(DEFAULT_API_BASE);
+      }
+    });
+  }
+
+  function saveApiBase(value) {
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.sync.set({ [API_BASE_KEY]: value }, () => resolve());
       } catch (_) {
         resolve();
       }
     });
+  }
+
+  function normalizeApiBase(raw) {
+    const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+    if (!trimmed) return '';
+    try {
+      const u = new URL(trimmed);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      if (!u.hostname) return '';
+      return u.toString().replace(/\/+$/, '');
+    } catch (_) {
+      return '';
+    }
   }
 
   async function fetchBackendCategories(apiBase) {
@@ -276,8 +391,171 @@
       const data = await res.json();
       if (!data || typeof data !== 'object') return [];
       return Object.keys(data);
-    } catch {
+    } catch (_) {
       return [];
+    }
+  }
+
+  function isValidHttpUrl(value) {
+    try {
+      const u = new URL(value);
+      return (u.protocol === 'http:' || u.protocol === 'https:') && Boolean(u.hostname);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function readJsonResponse(res) {
+    return res.text().then((text) => {
+      let data = null;
+      if (text) {
+        try { data = JSON.parse(text); } catch (_) { data = text; }
+      }
+      return data;
+    });
+  }
+
+  async function onSave() {
+    const url = urlEl.value.trim();
+    const note = noteEl.value.trim();
+    const rawApiBase = apiBaseEl.value.trim();
+    const apiBase = normalizeApiBase(rawApiBase);
+
+    if (!apiBase) {
+      setStatus('API base must be a valid http(s) URL, e.g. http://localhost:8080.', 'error');
+      apiBaseEl.focus();
+      return;
+    }
+    if (!url) {
+      setStatus('URL is required.', 'error');
+      urlEl.focus();
+      return;
+    }
+    if (url.length > MAX_URL_LENGTH) {
+      setStatus('URL is too long (max ' + MAX_URL_LENGTH + ' characters).', 'error');
+      urlEl.focus();
+      return;
+    }
+    if (!isValidHttpUrl(url)) {
+      setStatus('Enter a valid http or https URL.', 'error');
+      urlEl.focus();
+      return;
+    }
+
+    let chosenCategory = normalizeCategory(selectedCategory) || 'General';
+    const typedCat = normalizeCategory(newCategoryInput.value);
+    if (typedCat) {
+      chosenCategory = ensureCategory(typedCat) || typedCat;
+      selectedCategory = chosenCategory;
+      persistCategories();
+      renderCategoryChips();
+    }
+    ensureCategory(chosenCategory);
+
+    if (remindMode === 'none') {
+      if (customValueEl.value) {
+        applyCustomTimerAuto();
+        if (remindMode === 'none') {
+          setStatus('Custom timer must be between 1 minute and 30 days.', 'error');
+          customValueEl.focus();
+          return;
+        }
+      } else if (remindAtInput.value) {
+        applyDateTimePicker();
+      }
+    }
+
+    if (remindMode !== 'preset' && remindAt) {
+      const d = new Date(remindAt);
+      if (Number.isNaN(d.getTime())) {
+        setStatus('Reminder time is invalid.', 'error');
+        return;
+      }
+      if (d.getTime() <= Date.now() - 60000) {
+        setStatus('Please pick a future date/time for the alert.', 'error');
+        return;
+      }
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+    setStatus('Saving to LinkRet…');
+
+    try {
+      await saveApiBase(apiBase);
+      savedApiBase = apiBase;
+      apiBaseEl.value = apiBase;
+
+      const payload = { url, topicTag: chosenCategory };
+      if (note) payload.userNote = note;
+      if (remindMode === 'preset' && remindPreset) {
+        payload.alertPreset = remindPreset;
+      } else if (remindAt) {
+        payload.alertPreset = 'CUSTOM';
+        payload.remindAt = remindAt;
+      }
+
+      const res = await fetch(apiBase + '/api/links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await readJsonResponse(res);
+      if (!res.ok) {
+        const msg = (data && data.message) || (typeof data === 'string' && data) || ('Save failed (' + res.status + ')');
+        throw new Error(msg);
+      }
+
+      lastSavedLinkId = data && data.id ? String(data.id) : null;
+      if (data && data.topicTag) ensureCategory(data.topicTag);
+
+      let message = 'Saved in "' + chosenCategory + '"';
+      if (remindMode === 'preset' && remindPreset) {
+        message += ' · ' + (remindPreset === 'DIGEST' ? 'included in your digest' : remindPreset.toLowerCase() + ' reminder');
+      } else if (remindAt) {
+        message += ' · alert ' + fmtDate(remindAt);
+      } else {
+        message += ' · no alert';
+      }
+      setStatus(message + '.', '');
+      saveBtn.textContent = 'Saved ✓';
+      setTimeout(() => {
+        try { window.close(); } catch (_) { /* ignore */ }
+      }, 1100);
+    } catch (err) {
+      const raw = err && err.message ? err.message : 'Could not save link.';
+      const msg = /Failed to fetch|NetworkError|Load failed/i.test(raw)
+        ? 'Could not reach LinkRet at ' + apiBase + '. Is the server running?'
+        : raw;
+      setStatus(msg, 'error');
+      saveBtn.textContent = 'Save link';
+      saveBtn.disabled = false;
+    }
+  }
+
+  function openInApp() {
+    const apiBase = normalizeApiBase(apiBaseEl.value);
+    if (!apiBase) {
+      setStatus('Enter a valid http(s) API base first.', 'error');
+      apiBaseEl.focus();
+      return;
+    }
+    const target = lastSavedLinkId
+      ? apiBase + '/?link=' + encodeURIComponent(lastSavedLinkId)
+      : apiBase + '/#library';
+    try {
+      chrome.tabs.create({ url: target });
+    } catch (_) {
+      window.open(target, '_blank', 'noopener');
+    }
+  }
+
+  async function refreshCategoriesForBase(apiBase) {
+    const remoteCats = await fetchBackendCategories(apiBase);
+    if (remoteCats && remoteCats.length) {
+      categories = mergeCategories(categories, remoteCats);
+      persistCategories();
+      renderCategoryChips();
     }
   }
 
@@ -285,118 +563,107 @@
     categories = await loadCategoriesAsync();
     renderCategoryChips();
     setNoAlert();
-    const apiBase = await loadApiBase();
-    apiBaseEl.value = apiBase;
-    fetchBackendCategories(apiBase).then((remoteCats) => {
-      if (remoteCats && remoteCats.length) {
-        categories = mergeCategories(categories, remoteCats);
-        persistCategories();
-        renderCategoryChips();
-      }
-    });
+
+    const storedBase = await loadApiBase();
+    const initialBase = normalizeApiBase(storedBase) || DEFAULT_API_BASE;
+    savedApiBase = initialBase;
+    apiBaseEl.value = initialBase;
+    refreshCategoriesForBase(initialBase);
+
     const tab = await getActiveTab();
     if (tab) {
       const tabUrl = tab.url || '';
-      if (/^https?:\/\//i.test(tabUrl)) { urlEl.value = tabUrl; }
+      if (/^https?:\/\//i.test(tabUrl)) urlEl.value = tabUrl;
       currentTitle = tab.title || '';
-      titleMetaEl.textContent = currentTitle ? ('Title: ' + currentTitle) : (tabUrl && !/^https?:\/\//i.test(tabUrl) ? 'This tab URL cannot be saved directly. Paste a web URL.' : '');
+      titleMetaEl.textContent = currentTitle
+        ? ('Title: ' + currentTitle)
+        : (tabUrl && !/^https?:\/\//i.test(tabUrl)
+            ? 'This tab URL cannot be saved directly. Paste a web URL.'
+            : '');
+      titleMetaEl.title = currentTitle || '';
     } else {
       titleMetaEl.textContent = 'No active tab found. Paste a URL to save.';
     }
-    setTimeout(() => { if (urlEl.value) noteEl.focus(); else urlEl.focus(); }, 30);
+
+    setTimeout(() => {
+      if (urlEl.value) noteEl.focus();
+      else urlEl.focus();
+    }, 30);
+
     document.querySelectorAll('.timer-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const v = btn.dataset.timer;
         if (v === 'none') { setNoAlert(); return; }
         if (v === 'tomorrow') { setTomorrowMorning(); return; }
+        if (v === 'tonight' || v === 'weekend' || v === 'digest') {
+          setPresetReminder(v.toUpperCase());
+          return;
+        }
         setQuickTimer(Number(v));
       });
     });
+
     addCategoryBtn.addEventListener('click', () => {
       const n = normalizeCategory(newCategoryInput.value);
-      if (!n) { setStatus('Type a category name first.', true); newCategoryInput.focus(); return; }
+      if (!n) {
+        setStatus('Type a category name first.', 'error');
+        newCategoryInput.focus();
+        return;
+      }
       const created = ensureCategory(n) || n;
       selectedCategory = created;
       newCategoryInput.value = '';
       setStatus('');
       renderCategoryChips();
     });
-    newCategoryInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCategoryBtn.click(); } });
+    newCategoryInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCategoryBtn.click();
+      }
+    });
+
     customValueEl.addEventListener('input', applyCustomTimerAuto);
     customUnitEl.addEventListener('change', applyCustomTimerAuto);
     remindAtInput.addEventListener('change', applyDateTimePicker);
     remindAtInput.addEventListener('input', applyDateTimePicker);
+
     saveBtn.addEventListener('click', onSave);
-    [urlEl, noteEl, apiBaseEl].forEach((el) => { el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onSave(); } }); });
-  }
+    openAppBtn.addEventListener('click', openInApp);
 
-  async function scheduleReminderAlarm(link, remindAtIso, category, url, titleText) {
-    try {
-      if (!remindAtIso || !chrome || !chrome.alarms || !chrome.storage) return;
-      const when = Date.parse(remindAtIso);
-      if (!Number.isFinite(when)) return;
-      const now = Date.now();
-      const fireWhen = Math.max(when, now + 1000); // chrome.alarms requires future-ish time
-      const linkId = (link && link.id) ? String(link.id) : '';
-      const alarmName = 'linkret-remind:' + (linkId || ('t' + when));
-      const payload = {
-        url: url || (link && link.url) || '',
-        linkId,
-        title: 'LinkRet reminder',
-        body: ((titleText || (link && (link.title || link.userNote)) || url || 'Saved link') + ' (' + (category || (link && link.topicTag) || 'General') + ')'),
-        remindAt: remindAtIso,
-        category: category || 'General'
-      };
-      await chrome.storage.local.set({ ['alarm:' + alarmName]: payload });
-      await chrome.alarms.create(alarmName, { when: fireWhen });
-    } catch (err) {
-      console.warn('[LinkRet] Failed to schedule alarm', err);
-    }
-  }
+    [urlEl, noteEl].forEach((el) => {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onSave();
+        }
+      });
+    });
 
-  async function onSave() {
-    const url = urlEl.value.trim();
-    const note = noteEl.value.trim();
-    const apiBase = (apiBaseEl.value.trim().replace(/\/+$/, '') || 'http://localhost:8080');
-    if (!url) { setStatus('URL is required.', true); urlEl.focus(); return; }
-    let chosenCategory = normalizeCategory(selectedCategory) || 'General';
-    const typedCat = normalizeCategory(newCategoryInput.value);
-    if (typedCat) { chosenCategory = ensureCategory(typedCat) || typedCat; selectedCategory = chosenCategory; persistCategories(); renderCategoryChips(); }
-    ensureCategory(chosenCategory);
-    if (remindAtInput.value && remindMode === 'none') { applyDateTimePicker(); }
-    if (customValueEl.value && remindMode === 'none') { applyCustomTimerAuto(); }
-    if (remindAt) {
-      const d = new Date(remindAt);
-      if (Number.isNaN(d.getTime())) { setStatus('Reminder time is invalid.', true); return; }
-      if (d.getTime() <= Date.now() - 60 * 1000) { setStatus('Please pick a future date/time for the alert.', true); return; }
-    }
-    saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; setStatus('Saving to LinkRet...');
-    try {
-      await saveApiBase(apiBase);
-      const payload = { url, topicTag: chosenCategory };
-      if (note) payload.userNote = note;
-      if (remindAt) { payload.alertPreset = 'CUSTOM'; payload.remindAt = remindAt; }
-      const res = await fetch(apiBase + '/api/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const text = await res.text();
-      let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-      if (!res.ok) { const msg = (data && data.message) || (typeof data === 'string' && data) || ('Save failed (' + res.status + ')'); throw new Error(msg); }
-      if (data && data.topicTag) { ensureCategory(data.topicTag); }
-
-      // Schedule a local OS notification via chrome.alarms (works even if the web app is closed).
-      if (remindAt) {
-        const titleText = (data && (data.title || data.userNote)) || currentTitle || note || url;
-        await scheduleReminderAlarm(data, remindAt, chosenCategory, (data && data.url) || url, titleText);
+    apiBaseEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        apiBaseEl.blur();
       }
-
-      setStatus(remindAt ? ('Saved in "' + chosenCategory + '"! Alert: ' + fmtDate(remindAt)) : ('Saved in "' + chosenCategory + '" (no alert).'));
-      saveBtn.textContent = 'Saved';
-      setTimeout(() => window.close(), 900);
-    } catch (err) {
-      setStatus(err.message || 'Could not save link.', true);
-      saveBtn.textContent = 'Save link';
-      saveBtn.disabled = false;
-      return;
-    }
+    });
+    apiBaseEl.addEventListener('change', async () => {
+      const normalized = normalizeApiBase(apiBaseEl.value);
+      if (!normalized) {
+        setStatus('Enter a valid http(s) API base, e.g. http://localhost:8080.', 'error');
+        apiBaseEl.value = savedApiBase;
+        return;
+      }
+      apiBaseEl.value = normalized;
+      savedApiBase = normalized;
+      await saveApiBase(normalized);
+      setStatus('API base saved.');
+      refreshCategoriesForBase(normalized);
+    });
   }
-  document.addEventListener('DOMContentLoaded', init);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
 })();

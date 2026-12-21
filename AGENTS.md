@@ -16,9 +16,9 @@
 - **Backend**: Java 21, Spring Boot `3.5.16` (Maven), Spring Web, Spring Data JPA, PostgreSQL JDBC Driver, Lombok, `@Async`, `@Scheduled`
 - **Database**: Supabase PostgreSQL via JDBC environment variables (`DB_URL`, `DB_USER`, `DB_PASSWORD`), plus H2 runtime/test database for zero-config local dev (`--spring.profiles.active=local`)
 - **Enrichment**: Jsoup (`1.24.1`) for metadata/thumbnails + Gemini API free tier for `topic_tag` and `est_duration_mins`
-- **Push Notifications**: `webpush-java` with VAPID keys (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) — to be added when implementing alert delivery
-- **Frontend**: Thin vanilla HTML/CSS/JS PWA served from `src/main/resources/static/`
-- **Browser Extension**: Chrome Manifest V3 in `extension/` (to be added in a later step)
+- **Push Notifications**: `webpush-java` with VAPID keys (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`); when unconfigured, in-app alerts still work and `/api/profile/push-config` reports `configured: false`
+- **Frontend**: Thin vanilla HTML/CSS/JS PWA served from `src/main/resources/static/` (strict CSP, no inline scripts or event handlers)
+- **Browser Extension**: Chrome Manifest V3 capture popup in `extension/` (icons in `extension/icon-*.png`)
 
 ## Package & Folder Structure
 ```text

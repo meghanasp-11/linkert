@@ -111,16 +111,16 @@
           </div>
           <dl class="hero-stats" aria-label="Your library at a glance">
             <div class="hero-stat">
-              <dd class="hero-stat-num" id="heroStatCount" aria-live="polite">0</dd>
               <dt class="hero-stat-label">links saved</dt>
+              <dd class="hero-stat-num" id="heroStatCount" aria-live="polite">0</dd>
             </div>
             <div class="hero-stat">
-              <dd class="hero-stat-num" id="heroStatReminders" aria-live="polite">0</dd>
               <dt class="hero-stat-label">reminders set</dt>
+              <dd class="hero-stat-num" id="heroStatReminders" aria-live="polite">0</dd>
             </div>
             <div class="hero-stat">
-              <dd class="hero-stat-num">&infin;</dd>
               <dt class="hero-stat-label">less tab chaos</dt>
+              <dd class="hero-stat-num">&infin;</dd>
             </div>
           </dl>
         </div>
@@ -453,7 +453,10 @@
           </div>
           <h3 class="empty-title">Your library is empty</h3>
           <p class="empty-body">Save your first article, video, or any URL worth remembering.</p>
-          <button class="btn btn-primary js-open-add" type="button">Save a link</button>
+          <div class="empty-actions">
+            <button class="btn btn-primary js-open-add" type="button">Save a link</button>
+            <button class="btn btn-secondary hidden" id="clearFiltersBtn" type="button">Clear filters</button>
+          </div>
         </div>
       </div>
     </section>

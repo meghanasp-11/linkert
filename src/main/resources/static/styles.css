@@ -470,7 +470,7 @@ button {
 
 .hero-stat {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   margin: 0;
 }
 
@@ -1570,6 +1570,14 @@ button {
   margin: 0 0 20px;
   font-size: 15px;
   color: var(--ink-2);
+}
+
+.empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 /* ==========================================================================
