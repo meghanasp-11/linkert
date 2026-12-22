@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070708" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="application-name" content="LinkRet" />
+
+  <title>Privacy Policy — LinkRet</title>
+  <meta name="description" content="How LinkRet handles your saved links, notes, custom categories, browser storage, optional Gemini classification and Chrome extension permissions." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="/privacy.html" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LinkRet" />
+  <meta property="og:title" content="Privacy Policy — LinkRet" />
+  <meta property="og:description" content="No analytics, no ad trackers, no third-party push brokers. Learn exactly what LinkRet stores locally and on your backend." />
+  <meta property="og:url" content="/privacy.html" />
+  <meta property="og:image" content="/og-image.png" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar" id="top">
+      <a class="brand" href="/" aria-label="LinkRet home">
+        <img class="brand-logo" src="/favicon.svg" width="36" height="36" alt="" />
+        <span class="brand-text">
+          <span class="brand-name">LinkRet</span>
+          <span class="brand-tagline">Save it. Get reminded.</span>
+        </span>
+      </a>
+
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="/#capture">Capture</a>
+        <a href="/#library">Library</a>
+        <a href="/extension.html">Extension</a>
+        <a href="/privacy.html" aria-current="page">Privacy</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <a class="btn btn-primary" href="/#capture">Open Web App</a>
+      </div>
+    </header>
+
+    <main id="main" class="doc-main">
+      <section class="doc-hero" aria-labelledby="privacyHeading">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Privacy Policy</p>
+        <h1 id="privacyHeading">Your links live in <span class="gold-text">your own backend.</span></h1>
+        <p>LinkRet is built without advertising SDKs, behavioral analytics, or required third-party push services. This page describes every piece of data the web app, backend API, and Chrome extension touch.</p>
+        <p class="doc-meta">Effective date: December 2026</p>
+      </section>
+
+      <div class="doc-layout">
+        <aside class="doc-toc" aria-label="On this page">
+          <p class="doc-toc-title">On this page</p>
+          <ul role="list">
+            <li><a href="#backend-data">Data stored on your server</a></li>
+            <li><a href="#browser-storage">Browser storage</a></li>
+            <li><a href="#enrichment">Metadata enrichment</a></li>
+            <li><a href="#extension-privacy">Chrome extension</a></li>
+            <li><a href="#controls">Deleting your data</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <section class="doc-section" id="backend-data" aria-labelledby="dataHeading">
+            <h2 id="dataHeading">Data stored on your LinkRet server</h2>
+            <p>When you save a link, the LinkRet backend writes only what the app needs to display your library and deliver reminders to the database you configured (PostgreSQL in production, H2 in-memory locally, or H2 file on Azure):</p>
+            <ul>
+              <li>The URL, detected platform (<code>youtube</code>, <code>instagram</code> or <code>web</code>), optional note, category (<code>topicTag</code> and lock flag), fetched title, optional preview thumbnail URL, estimated reading time, status, reminder timestamp/preset, snooze count, and creation timestamp.</li>
+              <li>Your schedule preferences: timezone (default <code>Asia/Kolkata</code>), digest time, and digest days.</li>
+              <li>Scheduler alert history records (<code>TIME_BASED</code> and <code>DIGEST</code>) used solely to prevent duplicate notifications.</li>
+            </ul>
+            <div class="callout-card">
+              <strong>Deployment note:</strong> LinkRet runs as a single-user workspace backed by a default profile (<code>demo@linkret.local</code>) with no built-in login screen. Only expose your deployed instance to people you trust, or place it behind your host’s access controls.
+            </div>
+          </section>
+
+          <section class="doc-section" id="browser-storage" aria-labelledby="storageHeading">
+            <h2 id="storageHeading">Local browser storage</h2>
+            <p>The web app stores two small preferences locally in your browser via <code>localStorage</code>:</p>
+            <ul>
+              <li><code>linkret.categories.v1</code> — your custom category names so they appear immediately in the picker.</li>
+              <li><code>linkret.firedAlerts.v1</code> — keys formatted as <code>linkId|remindAtIso</code> to prevent the same reminder from ringing repeatedly (automatically pruned after 14 days and capped at 500 entries).</li>
+            </ul>
+            <p>The service worker caches static app-shell files for offline loading and never caches responses under <code>/api/</code> or <code>/h2-console</code>.</p>
+          </section>
+
+          <section class="doc-section" id="enrichment" aria-labelledby="enrichHeading">
+            <h2 id="enrichHeading">Asynchronous metadata enrichment</h2>
+            <p>After a link is saved, the backend fetches the target URL’s page title and Open Graph/Twitter preview image directly using Jsoup with strict SSRF guards (blocking localhost, private, link-local, internal, and multicast addresses, with redirects disabled). Thumbnails load in your browser with <code>referrerpolicy="no-referrer"</code>.</p>
+            <p>If the server operator explicitly configures <code>GEMINI_API_KEY</code>, the URL, platform, and fetched title are sent to the Google Gemini API to suggest a general category and reading-time estimate. When that variable is empty, LinkRet stays entirely local using built-in heuristics.</p>
+          </section>
+
+          <section class="doc-section" id="extension-privacy" aria-labelledby="extPrivacyHeading">
+            <h2 id="extPrivacyHeading">Chrome extension data flow</h2>
+            <ul>
+              <li>Reads the active tab’s URL and title only when you open the popup (<code>activeTab</code> permission).</li>
+              <li>Communicates exclusively with the LinkRet URL you configure (<code>http://localhost:8080</code> by default).</li>
+              <li>Stores categories and pending alarm targets in <code>chrome.storage.local</code> and your configured LinkRet URL in <code>chrome.storage.sync</code>.</li>
+            </ul>
+          </section>
+
+          <section class="doc-section" id="controls" aria-labelledby="controlsHeading">
+            <h2 id="controlsHeading">Managing and deleting your data</h2>
+            <p>You can delete any individual link at any time from the Saved Library (<code>DELETE /api/links/{id}</code>), clear browser-side preferences by clearing site data for your LinkRet origin, or wipe your self-hosted database directly.</p>
+            <p>For questions about a specific hosted deployment, contact the person or organization running that LinkRet instance.</p>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand brand-footer" href="/" aria-label="LinkRet home">
+            <img class="brand-logo" src="/favicon.svg" width="36" height="36" alt="" />
+            <span class="brand-text">
+              <span class="brand-name">LinkRet</span>
+              <span class="brand-tagline">Save it. Get reminded.</span>
+            </span>
+          </a>
+          <p>A quiet, dark-mode link library with in-app reminders. Capture what matters, choose your moment, and come back to it on time.</p>
+        </div>
+
+        <nav class="footer-cols" aria-label="Footer navigation">
+          <div class="footer-col">
+            <h3>Product</h3>
+            <ul role="list">
+              <li><a href="/#capture">Quick Capture</a></li>
+              <li><a href="/#library">Saved Library</a></li>
+              <li><a href="/#how-it-works">How it works</a></li>
+              <li><a href="/extension.html">Chrome extension</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>Resources</h3>
+            <ul role="list">
+              <li><a href="/extension.html">Extension setup</a></li>
+              <li><a href="/privacy.html">Privacy Policy</a></li>
+              <li><a href="/terms.html">Terms of Use</a></li>
+              <li><a href="/api/health">API health</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>At a glance</h3>
+            <ul class="footer-facts" role="list">
+              <li>In-app reminders only</li>
+              <li>Custom categories, locked</li>
+              <li>Timers up to 30 days</li>
+              <li>Self-hosted, free-tier friendly</li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 LinkRet. All rights reserved.</span>
+        <span>No push prompts · No trackers · Your data, your backend.</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -17,6 +17,7 @@
     urlInput: document.getElementById('urlInput'),
     titleMeta: document.getElementById('titleMeta'),
     noteInput: document.getElementById('noteInput'),
+    noteCount: document.getElementById('noteCount'),
     categoryChips: document.getElementById('categoryChips'),
     newCategoryInput: document.getElementById('newCategoryInput'),
     addCategoryBtn: document.getElementById('addCategoryBtn'),
@@ -671,6 +672,15 @@
 
     els.saveForm.addEventListener('submit', onSave);
     els.openAppBtn.addEventListener('click', openApp);
+    if (els.noteInput && els.noteCount) {
+      const updateNoteCount = () => {
+        const len = els.noteInput.value.length;
+        els.noteCount.textContent = len + '/500';
+        els.noteCount.classList.toggle('is-near-limit', len >= 440);
+      };
+      updateNoteCount();
+      els.noteInput.addEventListener('input', updateNoteCount);
+    }
 
     els.categoryChips.addEventListener('click', (event) => {
       const chip = event.target.closest('[data-category]');

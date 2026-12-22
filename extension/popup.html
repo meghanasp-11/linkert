@@ -10,7 +10,7 @@
   <div class="wrap">
     <header class="top">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">L</span>
+        <img class="brand-logo" src="icon-32.png" width="32" height="32" alt="" />
         <div>
           <h1 class="top-title">LinkRet</h1>
           <p class="top-sub">Save it. Get reminded.</p>
@@ -27,7 +27,10 @@
       </div>
 
       <div class="field">
-        <label class="field-label" for="noteInput">Short Note <span class="field-opt">optional</span></label>
+        <div class="field-head">
+          <label class="field-label" for="noteInput">Short Note <span class="field-opt">optional</span></label>
+          <span id="noteCount" class="char-count" aria-hidden="true">0/500</span>
+        </div>
         <input id="noteInput" type="text" maxlength="500" autocomplete="off" placeholder="Why is this worth revisiting?" />
       </div>
 

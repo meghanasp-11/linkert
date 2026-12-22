@@ -1,19 +1,17 @@
-# Multi-stage build for LinkRet (Render free Docker web service / any Docker host).
+# Multi-stage build for LinkRet (Render / Koyeb / Oracle Cloud / any Docker host).
 # One container serves BOTH the PWA frontend (/) and the JSON API (/api/**).
-# Build stage
-FROM eclipse-temurin:21-jdk-alpine AS build
+
+# Build stage: official Maven 3.9 + Temurin JDK 21 image avoids Alpine apk JDK mismatches.
+FROM maven:3.9-eclipse-temurin-21-alpine AS build
 WORKDIR /app
 
-# Install Maven
-RUN apk add --no-cache maven
-
-# Cache dependencies
+# Cache dependencies separately from source for faster rebuilds.
 COPY pom.xml .
-RUN mvn -q -DskipTests dependency:go-offline
+RUN mvn -B -q -DskipTests dependency:go-offline
 
-# Build application
+# Build the executable Spring Boot jar (includes upgraded src/main/resources/static/).
 COPY src ./src
-RUN mvn -q clean package -DskipTests
+RUN mvn -B -q clean package -DskipTests
 
 # Runtime stage
 FROM eclipse-temurin:21-jre-alpine
@@ -23,12 +21,15 @@ WORKDIR /app
 RUN addgroup -S linkret && adduser -S linkret -G linkret
 USER linkret
 
-COPY --from=build /app/target/*.jar /app/app.jar
+COPY --from=build --chown=linkret:linkret /app/target/*.jar /app/app.jar
 
-# Render/Docker hosts provide PORT; Spring Boot reads it via server.port=${PORT:8080}.
-# Cap heap for 512 MB free instances; override JAVA_TOOL_OPTIONS on bigger plans if needed.
+# Render/Koyeb/Docker hosts provide PORT; Spring Boot reads it via server.port=${PORT:8080}.
+# Tuned for 512 MB free-tier instances; override JAVA_TOOL_OPTIONS on larger plans if needed.
 ENV PORT=8080 \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" >/dev/null || exit 1
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

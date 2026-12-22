@@ -8,15 +8,20 @@
   const FIRED_MAX_ENTRIES = 500;
   const POLL_MS = 5000;
   const SYNC_MS = 60000;
+  const BASE_TITLE = document.title || 'LinkRet';
   const ALERT_TITLE = '🔔 Reminder Due! — LinkRet';
+  const MAX_NOTE = 500;
 
   const els = {
+    topbar: document.querySelector('.topbar'),
+    navLinks: Array.from(document.querySelectorAll('[data-nav-link]')),
     statsPill: document.getElementById('statsPill'),
     testAlertBtn: document.getElementById('testAlertBtn'),
     settingsBtn: document.getElementById('settingsBtn'),
     captureForm: document.getElementById('captureForm'),
     urlInput: document.getElementById('urlInput'),
     noteInput: document.getElementById('noteInput'),
+    noteCount: document.getElementById('noteCount'),
     categoryPicker: document.getElementById('categoryPicker'),
     newCategoryInput: document.getElementById('newCategoryInput'),
     addCategoryBtn: document.getElementById('addCategoryBtn'),
@@ -50,13 +55,17 @@
     editForm: document.getElementById('editForm'),
     editLinkUrl: document.getElementById('editLinkUrl'),
     editNoteInput: document.getElementById('editNoteInput'),
+    editNoteCount: document.getElementById('editNoteCount'),
     editCategorySelect: document.getElementById('editCategorySelect'),
     editNewCategoryInput: document.getElementById('editNewCategoryInput'),
     editReminderSelect: document.getElementById('editReminderSelect'),
     editCustomReminderWrap: document.getElementById('editCustomReminderWrap'),
     editReminderInput: document.getElementById('editReminderInput'),
     editMessage: document.getElementById('editMessage'),
-    editSaveBtn: document.getElementById('editSaveBtn')
+    editSaveBtn: document.getElementById('editSaveBtn'),
+    confirmModal: document.getElementById('confirmModal'),
+    confirmMessage: document.getElementById('confirmMessage'),
+    confirmDeleteBtn: document.getElementById('confirmDeleteBtn')
   };
 
   const state = {
@@ -76,6 +85,8 @@
     reminder: { mode: 'none', option: 'none', preset: null, remindAt: null },
     reminderError: '',
     editingLink: null,
+    pendingDelete: null,
+    lastFocused: null,
     activeAlerts: new Map(),
     fired: loadFiredAlerts(),
     audioCtx: null,
@@ -178,6 +189,13 @@
     d.setDate(d.getDate() + 1);
     d.setHours(9, 0, 0, 0);
     return d;
+  }
+
+  function updateCharCount(inputEl, counterEl) {
+    if (!inputEl || !counterEl) return;
+    const len = inputEl.value.length;
+    counterEl.textContent = len + '/' + MAX_NOTE;
+    counterEl.classList.toggle('is-near-limit', len >= MAX_NOTE - 60);
   }
 
   // ---------- API ----------
@@ -324,9 +342,8 @@
     el.textContent = message;
     els.toastRoot.appendChild(el);
     setTimeout(() => {
-      el.style.opacity = '0';
-      el.style.transform = 'translateY(-4px)';
-      setTimeout(() => el.remove(), 220);
+      el.classList.add('is-leaving');
+      setTimeout(() => el.remove(), 200);
     }, 3200);
   }
 
@@ -370,6 +387,7 @@
     renderCategoryPicker();
     renderCategoryFilters();
     renderEditCategoryOptions();
+    toast('Category "' + stored + '" added.', 'success');
   }
 
   // ---------- Capture: reminder picker ----------
@@ -524,12 +542,12 @@
 
   function buildCapturePayload() {
     const url = els.urlInput.value.trim();
-    if (!url) throw new Error('URL is required.');
+    if (!url) throw new Error('Enter a URL to save.');
     if (url.length > 2048) throw new Error('URL is too long (max 2048 characters).');
-    if (!safeHttpUrl(url)) throw new Error('Enter a valid http or https URL.');
+    if (!safeHttpUrl(url)) throw new Error('Enter a valid URL starting with http:// or https://.');
 
     const note = els.noteInput.value.trim();
-    if (note.length > 500) throw new Error('Note must be at most 500 characters.');
+    if (note.length > MAX_NOTE) throw new Error('Note must be at most 500 characters.');
 
     // If the user typed a new category but did not press Add, honour it on save.
     const pendingCategory = normalizeCategory(els.newCategoryInput.value);
@@ -576,22 +594,41 @@
       payload = buildCapturePayload();
     } catch (err) {
       setFormMessage(err.message, 'error');
+      if (/URL/i.test(err.message)) els.urlInput.focus();
       return;
     }
 
+    const originalLabel = els.saveBtn.innerHTML;
     els.saveBtn.disabled = true;
     els.saveBtn.textContent = 'Saving…';
     try {
       const created = await api('/api/links', { method: 'POST', body: payload });
       els.urlInput.value = '';
       els.noteInput.value = '';
+      updateCharCount(els.noteInput, els.noteCount);
       resetReminderPicker();
       renderCategoryPicker();
-      setFormMessage('Saved to ' + ((created && created.topicTag) || 'General') + '.', 'success');
-      toast('Link saved.', 'success');
+      const targetTag = (created && created.topicTag) || 'General';
+      let saveMsg = 'Saved to ' + targetTag;
+      if (created && created.alertPreset === 'DIGEST') {
+        saveMsg += ' · queued for your next digest.';
+      } else if (created && created.remindAt) {
+        const remindDate = new Date(created.remindAt);
+        saveMsg += Number.isNaN(remindDate.getTime())
+          ? '.'
+          : ' · reminds ' + (sameLocalDay(remindDate, new Date())
+            ? 'today at ' + fmtTime(remindDate)
+            : isTomorrow(remindDate)
+              ? 'tomorrow at ' + fmtTime(remindDate)
+              : fmtShortDate(remindDate) + ' at ' + fmtTime(remindDate)) + '.';
+      } else {
+        saveMsg += '.';
+      }
+      setFormMessage(saveMsg, 'success');
+      toast(saveMsg, 'success');
       if (location.search) {
         try {
-          history.replaceState(null, '', location.pathname);
+          history.replaceState(null, '', location.pathname + location.hash);
         } catch (_) { /* ignore */ }
       }
       await loadLibrary({ silent: true });
@@ -601,7 +638,7 @@
       toast(err.message, 'error');
     } finally {
       els.saveBtn.disabled = false;
-      els.saveBtn.textContent = 'Save Link';
+      els.saveBtn.innerHTML = originalLabel;
     }
   }
 
@@ -618,17 +655,32 @@
     return state.statusFilter === 'ACTIVE' ? state.links : state.doneLinks;
   }
 
+  function categoryCounts(list) {
+    const counts = new Map();
+    list.forEach((link) => {
+      const k = categoryKey(link.topicTag || 'General') || 'general';
+      counts.set(k, (counts.get(k) || 0) + 1);
+    });
+    return counts;
+  }
+
   function renderCategoryFilters() {
     const cats = allCategories();
+    const base = currentBaseLinks();
+    const counts = categoryCounts(base);
     if (state.filterCategory !== 'All' && !cats.some((c) => categoryKey(c) === categoryKey(state.filterCategory))) {
       state.filterCategory = 'All';
     }
     let html = '<button type="button" class="chip' + (state.filterCategory === 'All' ? ' active' : '') +
-      '" data-filter-category="All">All</button>';
+      '" data-filter-category="All" aria-pressed="' + (state.filterCategory === 'All') + '">All' +
+      (base.length > 0 ? ' <span class="chip-count">' + base.length + '</span>' : '') + '</button>';
     cats.forEach((cat) => {
-      const active = state.filterCategory !== 'All' && categoryKey(cat) === categoryKey(state.filterCategory);
+      const k = categoryKey(cat);
+      const count = counts.get(k) || 0;
+      const active = state.filterCategory !== 'All' && k === categoryKey(state.filterCategory);
       html += '<button type="button" class="chip' + (active ? ' active' : '') + '" data-filter-category="' +
-        escHtml(cat) + '">' + escHtml(cat) + '</button>';
+        escHtml(cat) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + escHtml(cat) +
+        (count > 0 ? ' <span class="chip-count">' + count + '</span>' : '') + '</button>';
     });
     html += '<button type="button" class="chip chip-utility" data-filter-add="true">+ Category</button>';
     els.categoryFilters.innerHTML = html;
@@ -660,7 +712,7 @@
 
   function filteredLinks() {
     const q = state.search.trim().toLowerCase();
-    let list = currentBaseLinks().filter((link) => {
+    const list = currentBaseLinks().filter((link) => {
       if (state.filterCategory !== 'All') {
         const tag = normalizeCategory(link.topicTag || 'General');
         if (categoryKey(tag) !== categoryKey(state.filterCategory)) return false;
@@ -729,6 +781,9 @@
     const reminder = reminderBadge(link);
     const isDone = link.status === 'DONE';
     const isHighlight = state.highlightId && String(link.id) === String(state.highlightId);
+    const duration = Number.isFinite(link.estDurationMins) && link.estDurationMins > 0
+      ? link.estDurationMins + ' min'
+      : '';
     const id = escHtml(String(link.id));
 
     const avatar = '<div class="card-thumb' + (thumb ? '' : ' no-image') + '">' +
@@ -747,7 +802,9 @@
     return '<article class="link-card' + (isHighlight ? ' is-highlight' : '') + '" data-id="' + id + '">' +
       avatar +
       '<div class="card-body">' +
-        '<div class="card-domain"><span>' + escHtml(domain) + '</span></div>' +
+        '<div class="card-domain"><span>' + escHtml(domain) + '</span>' +
+          (duration ? '<span class="card-duration">' + escHtml(duration) + '</span>' : '') +
+        '</div>' +
         '<h3 class="card-title"><a href="' + escHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escHtml(displayTitle) + '</a></h3>' +
         (note ? '<p class="card-note">' + escHtml(note) + '</p>' : '') +
         '<div class="card-badges">' +
@@ -758,6 +815,21 @@
       '</div>' +
       '<div class="card-actions">' + actions + '</div>' +
       '</article>';
+  }
+
+  function renderSkeletons() {
+    let html = '';
+    for (let i = 0; i < 3; i++) {
+      html += '<div class="skeleton-card" aria-hidden="true">' +
+        '<div class="skeleton-thumb"></div>' +
+        '<div class="skeleton-body">' +
+          '<div class="skeleton-line is-short"></div>' +
+          '<div class="skeleton-line is-wide"></div>' +
+          '<div class="skeleton-line is-med"></div>' +
+        '</div>' +
+      '</div>';
+    }
+    return html;
   }
 
   function showEmptyState(title, text, actionLabel, actionKind) {
@@ -776,21 +848,25 @@
 
   function renderLibrary() {
     const base = currentBaseLinks();
-    els.libraryCount.textContent = String(base.length);
 
     if (!state.loaded && !state.loadError) {
-      els.libraryGrid.innerHTML = '';
-      showEmptyState('Loading your library…', 'Fetching saved links from LinkRet.', null, '');
+      els.libraryCount.textContent = '…';
+      els.libraryGrid.innerHTML = renderSkeletons();
+      els.emptyState.hidden = true;
       return;
     }
 
     if (state.loadError && !state.loaded) {
+      els.libraryCount.textContent = '0';
       els.libraryGrid.innerHTML = '';
       showEmptyState('Can\'t reach LinkRet', state.loadError, 'Retry', 'retry');
       return;
     }
 
     const list = filteredLinks();
+    const isFiltering = Boolean(state.search.trim()) || state.filterCategory !== 'All';
+    els.libraryCount.textContent = isFiltering ? (list.length + ' of ' + base.length) : String(base.length);
+
     els.libraryGrid.innerHTML = list.map(renderCard).join('');
     els.libraryGrid.querySelectorAll('.card-thumb img').forEach((img) => {
       const thumb = img.closest('.card-thumb');
@@ -858,30 +934,62 @@
 
   // ---------- Library actions ----------
 
+  function openDeleteConfirm(id, link, triggerBtn) {
+    const title = link.title || link.userNote || hostnameOf(link.url) || 'this link';
+    state.pendingDelete = { id, button: triggerBtn };
+    els.confirmMessage.textContent = 'Delete "' + title + '"? This removes the link and its reminder permanently.';
+    openModal(els.confirmModal, triggerBtn);
+    setTimeout(() => els.confirmDeleteBtn.focus(), 30);
+  }
+
+  async function executePendingDelete() {
+    const target = state.pendingDelete;
+    if (!target) {
+      closeModal(els.confirmModal);
+      return;
+    }
+    els.confirmDeleteBtn.disabled = true;
+    els.confirmDeleteBtn.textContent = 'Deleting…';
+    try {
+      await api('/api/links/' + encodeURIComponent(target.id), { method: 'DELETE' });
+      closeModal(els.confirmModal);
+      state.pendingDelete = null;
+      toast('Link deleted.', 'success');
+      removeAlert(target.id);
+      await loadLibrary({ silent: true });
+      checkDueAlerts();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      els.confirmDeleteBtn.disabled = false;
+      els.confirmDeleteBtn.textContent = 'Delete Link';
+    }
+  }
+
   async function performLinkAction(action, id, link, button) {
     if (action === 'edit') {
-      openEditModal(link);
+      openEditModal(link, button);
       return;
     }
     if (action === 'delete') {
-      const title = link.title || link.userNote || hostnameOf(link.url) || 'this link';
-      if (!window.confirm('Delete "' + title + '"? This cannot be undone.')) return;
+      openDeleteConfirm(id, link, button);
+      return;
     }
     if (button) button.disabled = true;
     try {
       if (action === 'snooze') {
-        await api('/api/links/' + encodeURIComponent(id) + '/snooze?days=1', { method: 'PATCH' });
-        toast('Snoozed for 1 day.', 'success');
+        const snoozed = await api('/api/links/' + encodeURIComponent(id) + '/snooze?days=1', { method: 'PATCH' });
+        const existingAlert = state.activeAlerts.get(String(id));
+        if (existingAlert) clearFiredKey(existingAlert.key);
+        removeAlert(id);
+        toast(snoozed && snoozed.remindAt ? 'Snoozed for 1 day.' : 'Snoozed.', 'success');
       } else if (action === 'done') {
         await api('/api/links/' + encodeURIComponent(id) + '/done', { method: 'PATCH' });
+        removeAlert(id);
         toast('Marked as done.', 'success');
       } else if (action === 'restore') {
         await api('/api/links/' + encodeURIComponent(id) + '/restore', { method: 'PATCH' });
         toast('Restored to Active.', 'success');
-      } else if (action === 'delete') {
-        await api('/api/links/' + encodeURIComponent(id), { method: 'DELETE' });
-        toast('Link deleted.', 'success');
-        removeAlert(id);
       }
       await loadLibrary({ silent: true });
       checkDueAlerts();
@@ -960,7 +1068,7 @@
     state.titleOn = false;
     state.titleTimer = setInterval(() => {
       state.titleOn = !state.titleOn;
-      document.title = state.titleOn ? ALERT_TITLE : 'LinkRet';
+      document.title = state.titleOn ? ALERT_TITLE : BASE_TITLE;
     }, 900);
   }
 
@@ -983,7 +1091,7 @@
       state.titleTimer = null;
     }
     state.titleOn = false;
-    document.title = 'LinkRet';
+    document.title = BASE_TITLE;
   }
 
   function alertDisplayTitle(link) {
@@ -1132,21 +1240,33 @@
     } catch (_) { /* ignore */ }
   }
 
-  // ---------- Settings modal ----------
+  // ---------- Modals (accessible focus return) ----------
 
-  function openModal(modal) {
+  function allModals() {
+    return [els.settingsModal, els.editModal, els.confirmModal].filter(Boolean);
+  }
+
+  function openModal(modal, triggerEl) {
+    state.lastFocused = triggerEl || document.activeElement;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
   }
 
   function closeModal(modal) {
+    if (!modal || modal.hidden) return;
     modal.hidden = true;
-    if (els.settingsModal.hidden && els.editModal.hidden) {
+    if (modal === els.editModal) state.editingLink = null;
+    if (modal === els.confirmModal) state.pendingDelete = null;
+    if (allModals().every((m) => m.hidden)) {
       document.body.style.overflow = '';
+      if (state.lastFocused && typeof state.lastFocused.focus === 'function' && state.lastFocused.isConnected) {
+        try { state.lastFocused.focus(); } catch (_) { /* ignore */ }
+      }
+      state.lastFocused = null;
     }
   }
 
-  async function openSettingsModal() {
+  async function openSettingsModal(triggerEl) {
     els.settingsMessage.textContent = '';
     els.settingsMessage.className = 'form-message';
     if (!state.profile) {
@@ -1158,7 +1278,7 @@
     els.timezoneInput.value = p.timezone || 'Asia/Kolkata';
     els.digestTimeInput.value = p.digestTime ? String(p.digestTime).slice(0, 5) : '20:00';
     els.digestDaysInput.value = p.digestDays || 'SUN';
-    openModal(els.settingsModal);
+    openModal(els.settingsModal, triggerEl);
     setTimeout(() => els.timezoneInput.focus(), 30);
   }
 
@@ -1219,10 +1339,11 @@
     els.editCategorySelect.value = match;
   }
 
-  function openEditModal(link) {
+  function openEditModal(link, triggerEl) {
     state.editingLink = link;
     els.editLinkUrl.textContent = link.url || '';
     els.editNoteInput.value = link.userNote || '';
+    updateCharCount(els.editNoteInput, els.editNoteCount);
     els.editNewCategoryInput.value = '';
     els.editReminderSelect.value = 'keep';
     els.editReminderInput.value = '';
@@ -1231,7 +1352,7 @@
     els.editMessage.className = 'form-message';
     els.editCategorySelect.innerHTML = '';
     renderEditCategoryOptions(link.topicTag || 'General');
-    openModal(els.editModal);
+    openModal(els.editModal, triggerEl);
     setTimeout(() => els.editNoteInput.focus(), 30);
   }
 
@@ -1297,9 +1418,13 @@
     try {
       await api('/api/links/' + encodeURIComponent(String(link.id)), { method: 'PATCH', body: payload });
       if (payload.topicTag && typedNew) ensureLocalCategory(payload.topicTag);
+      if (payload.clearReminder || payload.alertPreset || payload.remindAt) {
+        const existingAlert = state.activeAlerts.get(String(link.id));
+        if (existingAlert) clearFiredKey(existingAlert.key);
+        removeAlert(link.id);
+      }
       toast('Link updated.', 'success');
       closeModal(els.editModal);
-      state.editingLink = null;
       await loadLibrary({ silent: true });
       checkDueAlerts();
     } catch (err) {
@@ -1309,6 +1434,39 @@
       els.editSaveBtn.disabled = false;
       els.editSaveBtn.textContent = 'Save Changes';
     }
+  }
+
+  // ---------- Scroll chrome & active nav ----------
+
+  function initScrollChrome() {
+    if (els.topbar) {
+      const updateScroll = () => {
+        els.topbar.classList.toggle('is-scrolled', window.scrollY > 18);
+      };
+      updateScroll();
+      window.addEventListener('scroll', updateScroll, { passive: true });
+    }
+
+    if (!('IntersectionObserver' in window) || els.navLinks.length === 0) return;
+    const sections = els.navLinks
+      .map((link) => document.getElementById(link.dataset.navLink))
+      .filter(Boolean);
+    if (sections.length === 0) return;
+
+    const setActive = (id) => {
+      els.navLinks.forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.navLink === id);
+      });
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (visible[0]) setActive(visible[0].target.id);
+    }, { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
+
+    sections.forEach((section) => observer.observe(section));
   }
 
   // ---------- Share / query params ----------
@@ -1332,14 +1490,15 @@
 
     if (!els.noteInput.value.trim()) {
       if (title.trim()) {
-        els.noteInput.value = title.trim().slice(0, 500);
+        els.noteInput.value = title.trim().slice(0, MAX_NOTE);
       } else if (text.trim() && !finalUrl) {
-        els.noteInput.value = text.trim().slice(0, 500);
+        els.noteInput.value = text.trim().slice(0, MAX_NOTE);
       } else if (text.trim() && finalUrl) {
         const rest = text.replace(finalUrl, '').trim();
-        if (rest) els.noteInput.value = rest.slice(0, 500);
+        if (rest) els.noteInput.value = rest.slice(0, MAX_NOTE);
       }
     }
+    updateCharCount(els.noteInput, els.noteCount);
 
     const alertParam = params.get('alert');
     if (alertParam) state.alertParamId = alertParam;
@@ -1348,6 +1507,9 @@
   // ---------- Event wiring ----------
 
   function bindEvents() {
+    els.noteInput.addEventListener('input', () => updateCharCount(els.noteInput, els.noteCount));
+    els.editNoteInput.addEventListener('input', () => updateCharCount(els.editNoteInput, els.editNoteCount));
+
     els.categoryPicker.addEventListener('click', (event) => {
       const chip = event.target.closest('[data-category]');
       if (!chip) return;
@@ -1385,9 +1547,10 @@
       triggerAlert(testLink, { test: true });
     });
 
-    els.settingsBtn.addEventListener('click', openSettingsModal);
+    els.settingsBtn.addEventListener('click', () => openSettingsModal(els.settingsBtn));
     els.settingsForm.addEventListener('submit', onSettingsSubmit);
     els.editForm.addEventListener('submit', onEditSubmit);
+    els.confirmDeleteBtn.addEventListener('click', executePendingDelete);
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1396,22 +1559,29 @@
       });
     });
 
-    [els.settingsModal, els.editModal].forEach((modal) => {
+    allModals().forEach((modal) => {
       modal.addEventListener('mousedown', (event) => {
-        if (event.target === modal) {
-          closeModal(modal);
-          if (modal === els.editModal) state.editingLink = null;
-        }
+        if (event.target === modal) closeModal(modal);
       });
     });
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
-        if (!els.editModal.hidden) {
+        if (els.confirmModal && !els.confirmModal.hidden) {
+          closeModal(els.confirmModal);
+        } else if (!els.editModal.hidden) {
           closeModal(els.editModal);
-          state.editingLink = null;
         } else if (!els.settingsModal.hidden) {
           closeModal(els.settingsModal);
+        }
+      } else if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+          (document.activeElement && document.activeElement.isContentEditable);
+        if (!isTyping && allModals().every((m) => m.hidden)) {
+          event.preventDefault();
+          els.searchInput.focus();
+          els.searchInput.select();
         }
       }
       unlockAudio();
@@ -1492,6 +1662,7 @@
   async function init() {
     applyQueryPrefill();
     bindEvents();
+    initScrollChrome();
     renderAll();
     updateReminderUi();
 
@@ -1504,7 +1675,7 @@
 
     if (state.alertParamId) handleAlertParam();
     if (params.get('settings') === '1' || params.get('action') === 'settings') {
-      openSettingsModal();
+      openSettingsModal(els.settingsBtn);
     } else if (params.get('action') === 'new') {
       els.urlInput.focus();
     }

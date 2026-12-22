@@ -1,17 +1,28 @@
 # Render Blueprint: deploy LinkRet (frontend + backend) as ONE free Docker web service.
-# Usage: Render Dashboard -> New -> Blueprint -> select this repo -> fill in DB_* values.
-# Database: create a free PostgreSQL database (Supabase or Neon) and paste its JDBC details.
-#   Supabase pooler example:
-#   DB_URL=jdbc:postgresql://aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0
-#   DB_USER=postgres.<project-ref>, DB_PASSWORD=<db-password>
+# Usage: Push this repo to GitHub -> Render Dashboard -> New -> Blueprint -> select repo -> fill in DB_* values.
+#
+# Recommended database: Neon free serverless PostgreSQL (auto-wakes after idle, never manually paused).
+#   Neon JDBC example (use the -pooler endpoint with sslmode=require):
+#     DB_URL=jdbc:postgresql://<ep-name>-pooler.<region>.aws.neon.tech/neondb?sslmode=require&prepareThreshold=0
+#     DB_USER=<neon-role>
+#     DB_PASSWORD=<neon-password>
+#
+# Alternative: Supabase free PostgreSQL (note: pauses after 7 days of inactivity).
+#   Supabase transaction pooler example:
+#     DB_URL=jdbc:postgresql://aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0
+#     DB_USER=postgres.<project-ref>
+#     DB_PASSWORD=<db-password>
+#
 # Optional env vars to add in the Render dashboard afterwards:
-#   GEMINI_API_KEY, GEMINI_MODEL, APP_CORS_ORIGINS
-# (leave APP_CORS_ORIGINS unset for same-origin hosting — the single service serves the UI too)
+#   GEMINI_API_KEY, APP_CORS_ORIGINS
+# (leave APP_CORS_ORIGINS unset for same-origin hosting — this single service serves the UI too)
 services:
   - type: web
     name: linkret
     runtime: docker
     plan: free
+    # Match your database region for lowest latency (e.g., singapore, frankfurt, oregon).
+    region: singapore
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: true
@@ -22,5 +33,13 @@ services:
         sync: false
       - key: DB_PASSWORD
         sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MIN_IDLE
+        value: "1"
+      - key: JPA_DDL_AUTO
+        value: update
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"

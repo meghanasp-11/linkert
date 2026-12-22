@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070708" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="application-name" content="LinkRet" />
+
+  <title>Chrome Extension Setup — LinkRet Quick Save (Manifest V3)</title>
+  <meta name="description" content="Install LinkRet Quick Save for Chrome in under a minute. Save the active tab with a note, synced custom categories and reminders that open /?alert=<linkId> right on time." />
+  <meta name="keywords" content="LinkRet Chrome extension, Manifest V3 extension, save active tab, bookmark reminder extension, LinkRet Quick Save" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="/extension.html" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LinkRet" />
+  <meta property="og:title" content="Chrome Extension Setup — LinkRet Quick Save" />
+  <meta property="og:description" content="Save the tab you are on without leaving it. Auto-fills URL and title, syncs custom categories, and schedules Chrome alarms that trigger LinkRet's in-app reminder." />
+  <meta property="og:url" content="/extension.html" />
+  <meta property="og:image" content="/og-image.png" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Chrome Extension Setup — LinkRet Quick Save" />
+  <meta name="twitter:description" content="Install the Manifest V3 companion extension and save any page straight into LinkRet with a reminder." />
+  <meta name="twitter:image" content="/og-image.png" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "Install the LinkRet Quick Save Chrome extension",
+    "description": "Load the unpacked Manifest V3 Chrome extension from the repository's extension/ folder and connect it to your LinkRet instance.",
+    "totalTime": "PT2M",
+    "step": [
+      {
+        "@type": "HowToStep",
+        "position": 1,
+        "name": "Open Chrome Extensions",
+        "text": "Navigate to chrome://extensions in Chrome and enable Developer mode."
+      },
+      {
+        "@type": "HowToStep",
+        "position": 2,
+        "name": "Load unpacked",
+        "text": "Click Load unpacked and select the extension/ folder inside the LinkRet repository."
+      },
+      {
+        "@type": "HowToStep",
+        "position": 3,
+        "name": "Pin and configure",
+        "text": "Pin LinkRet Quick Save to the toolbar. Keep http://localhost:8080 for local use or enter your deployed HTTPS LinkRet URL."
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar" id="top">
+      <a class="brand" href="/" aria-label="LinkRet home">
+        <img class="brand-logo" src="/favicon.svg" width="36" height="36" alt="" />
+        <span class="brand-text">
+          <span class="brand-name">LinkRet</span>
+          <span class="brand-tagline">Save it. Get reminded.</span>
+        </span>
+      </a>
+
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="/#capture">Capture</a>
+        <a href="/#library">Library</a>
+        <a href="/extension.html" aria-current="page">Extension</a>
+        <a href="/privacy.html">Privacy</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <a class="btn btn-primary" href="/#capture">Open Web App</a>
+      </div>
+    </header>
+
+    <main id="main" class="doc-main">
+      <section class="doc-hero" aria-labelledby="extPageHeading">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Chrome Manifest V3 Companion</p>
+        <h1 id="extPageHeading">LinkRet Quick Save <span class="gold-text">setup guide.</span></h1>
+        <p>Capture any active tab without switching windows. The extension matches LinkRet’s dark workspace, syncs custom categories from your saved library, and schedules a Chrome alarm that opens the in-app reminder card when due.</p>
+        <p class="doc-meta">Folder: <code>extension/</code> · Default URL: <code>http://localhost:8080</code> · Manifest V3</p>
+      </section>
+
+      <div class="doc-layout">
+        <aside class="doc-toc" aria-label="On this page">
+          <p class="doc-toc-title">On this page</p>
+          <ul role="list">
+            <li><a href="#install">Install unpacked</a></li>
+            <li><a href="#connect">Connect to a host</a></li>
+            <li><a href="#how-alarms-work">How reminders fire</a></li>
+            <li><a href="#permissions">Permissions</a></li>
+            <li><a href="#faq">Troubleshooting</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <section class="doc-section" id="install" aria-labelledby="installHeading">
+            <h2 id="installHeading">Install unpacked in under a minute</h2>
+            <div class="ext-preview-grid">
+              <div>
+                <ol>
+                  <li>Start LinkRet locally on <code>http://localhost:8080</code> or deploy it over HTTPS.</li>
+                  <li>Open <code>chrome://extensions</code> in Chrome and turn on <strong>Developer mode</strong>.</li>
+                  <li>Click <strong>Load unpacked</strong> and select the <code>extension/</code> folder in the LinkRet repository.</li>
+                  <li>Pin <strong>LinkRet Quick Save</strong> to your toolbar and open it on any page you want to revisit.</li>
+                </ol>
+              </div>
+              <div class="popup-mock" aria-hidden="true">
+                <div class="popup-mock-head">
+                  <span class="popup-mock-brand">
+                    <img src="/favicon.svg" width="24" height="24" alt="" />
+                    <span>LinkRet</span>
+                  </span>
+                  <span class="showcase-tag">Open app</span>
+                </div>
+                <div class="popup-mock-field">https://developer.chrome.com/docs/extensions</div>
+                <div class="popup-mock-field">Revisit MV3 alarms reference</div>
+                <div class="popup-mock-chips">
+                  <span>Auto (General)</span>
+                  <span class="is-selected">Coding</span>
+                  <span>Reading</span>
+                </div>
+                <div class="popup-mock-chips">
+                  <span>No alert</span>
+                  <span class="is-selected">Tonight 8 PM</span>
+                  <span>Digest</span>
+                </div>
+                <div class="popup-mock-btn">Save Link</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="doc-section" id="connect" aria-labelledby="connectHeading">
+            <h2 id="connectHeading">Connect to localhost or a deployed LinkRet URL</h2>
+            <p>The popup’s <strong>LinkRet URL</strong> field defaults to <code>http://localhost:8080</code> and is saved in <code>chrome.storage.sync</code> so it follows your browser profile.</p>
+            <div class="callout-card">
+              <strong>Using a hosted LinkRet server?</strong> Paste its origin (for example <code>https://your-linkret.onrender.com</code>) into <strong>LinkRet URL</strong>. Chrome will ask once for permission to access that host — allow it and save again.
+            </div>
+            <p>The LinkRet backend allows CORS requests from <code>chrome-extension://</code> origins automatically alongside <code>http://localhost:*</code> and <code>http://127.0.0.1:*</code>.</p>
+          </section>
+
+          <section class="doc-section" id="how-alarms-work" aria-labelledby="alarmsHeading">
+            <h2 id="alarmsHeading">How extension reminders fire</h2>
+            <ul>
+              <li>When you save a link from the popup, it sends <code>POST &lt;apiBase&gt;/api/links</code> with your URL, optional note, locked custom category (when selected), and reminder preset or ISO timestamp.</li>
+              <li>If the server returns a <code>remindAt</code> instant, the popup registers a <code>chrome.alarms</code> entry named <code>linkret:&lt;linkId&gt;</code> and stores <code>{ linkId, apiBase }</code> in <code>chrome.storage.local</code>.</li>
+              <li>When the alarm fires, <code>background.js</code> focuses an open LinkRet tab (or opens a new active tab) at <code>&lt;apiBase&gt;/?alert=&lt;linkId&gt;</code>, highlighting the card and starting the in-app chime and reminder card.</li>
+              <li>If you close Chrome and reopen it later, orphaned alarms without stored metadata are cleaned up cleanly on install/update.</li>
+            </ul>
+          </section>
+
+          <section class="doc-section" id="permissions" aria-labelledby="permHeading">
+            <h2 id="permHeading">Minimal permissions, explained</h2>
+            <div class="doc-table-wrap">
+              <table class="doc-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Permission</th>
+                    <th scope="col">Why LinkRet needs it</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>activeTab</code></td>
+                    <td>Reads the current tab’s URL and title only when you click the extension icon.</td>
+                  </tr>
+                  <tr>
+                    <td><code>storage</code></td>
+                    <td>Saves your custom categories and pending alarm targets in <code>chrome.storage.local</code>, and your LinkRet URL in <code>chrome.storage.sync</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>alarms</code></td>
+                    <td>Wakes the MV3 background service worker when a scheduled reminder reaches its time.</td>
+                  </tr>
+                  <tr>
+                    <td><code>http://localhost/*</code>, <code>http://127.0.0.1/*</code></td>
+                    <td>Lets the popup talk to a local LinkRet server without extra prompts.</td>
+                  </tr>
+                  <tr>
+                    <td>Optional <code>https://*/*</code>, <code>http://*/*</code></td>
+                    <td>Requested only if you point the popup at your own deployed LinkRet URL.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section" id="faq" aria-labelledby="faqHeading">
+            <h2 id="faqHeading">Troubleshooting</h2>
+            <div class="faq-list">
+              <details class="faq-item">
+                <summary>“Could not reach LinkRet at http://localhost:8080”</summary>
+                <p>Confirm the Spring Boot server is running on port 8080 and that <code>http://localhost:8080/api/health</code> returns <code>{"status":"ok","service":"linkret"}</code>. If you run on a different port or domain, update the LinkRet URL field at the bottom of the popup.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Chrome blocked access to my deployed URL</summary>
+                <p>Remote hosts use optional permissions. Click <strong>Save Link</strong> again and approve Chrome’s permission prompt for that origin, or grant it under <code>chrome://extensions</code> → <strong>Details</strong> → <strong>Site access</strong>.</p>
+              </details>
+              <details class="faq-item">
+                <summary>My categories don’t show up in the popup yet</summary>
+                <p>The popup merges categories from <code>chrome.storage.local</code> with active categories returned by <code>GET &lt;apiBase&gt;/api/links/library</code>. Make sure the backend is reachable, or add the category once using <strong>+ Add</strong> inside the popup.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Why doesn’t the chime play immediately when a tab opens?</summary>
+                <p>Browsers may suspend Web Audio until you interact with the page. The floating reminder card and flashing tab title appear immediately, and the two-tone chime starts as soon as audio is allowed or after your first click or key press.</p>
+              </details>
+            </div>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand brand-footer" href="/" aria-label="LinkRet home">
+            <img class="brand-logo" src="/favicon.svg" width="36" height="36" alt="" />
+            <span class="brand-text">
+              <span class="brand-name">LinkRet</span>
+              <span class="brand-tagline">Save it. Get reminded.</span>
+            </span>
+          </a>
+          <p>A quiet, dark-mode link library with in-app reminders. Capture what matters, choose your moment, and come back to it on time.</p>
+        </div>
+
+        <nav class="footer-cols" aria-label="Footer navigation">
+          <div class="footer-col">
+            <h3>Product</h3>
+            <ul role="list">
+              <li><a href="/#capture">Quick Capture</a></li>
+              <li><a href="/#library">Saved Library</a></li>
+              <li><a href="/#how-it-works">How it works</a></li>
+              <li><a href="/extension.html">Chrome extension</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>Resources</h3>
+            <ul role="list">
+              <li><a href="/extension.html">Extension setup</a></li>
+              <li><a href="/privacy.html">Privacy Policy</a></li>
+              <li><a href="/terms.html">Terms of Use</a></li>
+              <li><a href="/api/health">API health</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>At a glance</h3>
+            <ul class="footer-facts" role="list">
+              <li>In-app reminders only</li>
+              <li>Custom categories, locked</li>
+              <li>Timers up to 30 days</li>
+              <li>Self-hosted, free-tier friendly</li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 LinkRet. All rights reserved.</span>
+        <span>No push prompts · No trackers · Your data, your backend.</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

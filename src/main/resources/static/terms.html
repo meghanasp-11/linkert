@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070708" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="application-name" content="LinkRet" />
+
+  <title>Terms of Use — LinkRet</title>
+  <meta name="description" content="Simple, transparent terms of use for LinkRet, the self-hosted dark-mode link manager with smart in-app reminders." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="/terms.html" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LinkRet" />
+  <meta property="og:title" content="Terms of Use — LinkRet" />
+  <meta property="og:description" content="Straightforward usage terms for LinkRet and its companion Chrome extension." />
+  <meta property="og:url" content="/terms.html" />
+  <meta property="og:image" content="/og-image.png" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar" id="top">
+      <a class="brand" href="/" aria-label="LinkRet home">
+        <img class="brand-logo" src="/favicon.svg" width="36" height="36" alt="" />
+        <span class="brand-text">
+          <span class="brand-name">LinkRet</span>
+          <span class="brand-tagline">Save it. Get reminded.</span>
+        </span>
+      </a>
+
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="/#capture">Capture</a>
+        <a href="/#library">Library</a>
+        <a href="/extension.html">Extension</a>
+        <a href="/privacy.html">Privacy</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <a class="btn btn-primary" href="/#capture">Open Web App</a>
+      </div>
+    </header>
+
+    <main id="main" class="doc-main">
+      <section class="doc-hero" aria-labelledby="termsHeading">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Terms of Use</p>
+        <h1 id="termsHeading">Plain terms for a <span class="gold-text">quiet tool.</span></h1>
+        <p>LinkRet is a free, self-hostable link manager and reminder application. These terms cover normal personal use of the web app, REST API, and companion Chrome extension.</p>
+        <p class="doc-meta">Effective date: December 2026</p>
+      </section>
+
+      <div class="doc-layout">
+        <aside class="doc-toc" aria-label="On this page">
+          <p class="doc-toc-title">On this page</p>
+          <ul role="list">
+            <li><a href="#use">Acceptable use</a></li>
+            <li><a href="#content">Your links &amp; third parties</a></li>
+            <li><a href="#reminders">Reminder delivery</a></li>
+            <li><a href="#warranty">No warranty</a></li>
+            <li><a href="#changes">Updates</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <section class="doc-section" id="use" aria-labelledby="useHeading">
+            <h2 id="useHeading">Acceptable use</h2>
+            <p>Use LinkRet to save and revisit links you are allowed to access. Do not use its metadata enrichment endpoint to probe internal networks, bypass access controls, or automate abusive traffic against third-party websites.</p>
+          </section>
+
+          <section class="doc-section" id="content" aria-labelledby="contentHeading">
+            <h2 id="contentHeading">Your links and third-party sites</h2>
+            <p>You keep ownership of the notes, categories, and lists you create inside LinkRet. Linked web pages, titles, and preview images belong to their respective publishers and are governed by those sites’ own terms and privacy policies.</p>
+          </section>
+
+          <section class="doc-section" id="reminders" aria-labelledby="remHeading">
+            <h2 id="remHeading">Reminder delivery expectations</h2>
+            <p>LinkRet delivers standalone in-app reminder cards, audio chimes, and tab title flashes while the app is open (or when the Chrome extension’s alarm opens the app). Browser sleep modes, closed tabs, autoplay rules, and free-tier host spin-downs can delay alerts. Do not rely on LinkRet for time-critical, safety, medical, or financial deadlines.</p>
+          </section>
+
+          <section class="doc-section" id="warranty" aria-labelledby="warrantyHeading">
+            <h2 id="warrantyHeading">Provided “as is”</h2>
+            <p>LinkRet is provided without warranties of uptime, uninterrupted reminder delivery, or data retention. If you run the local H2 profile, remember that data is stored in memory and resets whenever the server stops. Back up your PostgreSQL database if your saved links matter long-term.</p>
+          </section>
+
+          <section class="doc-section" id="changes" aria-labelledby="changesHeading">
+            <h2 id="changesHeading">Changes to these terms</h2>
+            <p>These terms may be updated as LinkRet evolves. Continued use of your LinkRet deployment after updates means you accept the revised version.</p>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand brand-footer" href="/" aria-label="LinkRet home">
+            <img class="brand-logo" src="/favicon.svg" width="36" height="36" alt="" />
+            <span class="brand-text">
+              <span class="brand-name">LinkRet</span>
+              <span class="brand-tagline">Save it. Get reminded.</span>
+            </span>
+          </a>
+          <p>A quiet, dark-mode link library with in-app reminders. Capture what matters, choose your moment, and come back to it on time.</p>
+        </div>
+
+        <nav class="footer-cols" aria-label="Footer navigation">
+          <div class="footer-col">
+            <h3>Product</h3>
+            <ul role="list">
+              <li><a href="/#capture">Quick Capture</a></li>
+              <li><a href="/#library">Saved Library</a></li>
+              <li><a href="/#how-it-works">How it works</a></li>
+              <li><a href="/extension.html">Chrome extension</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>Resources</h3>
+            <ul role="list">
+              <li><a href="/extension.html">Extension setup</a></li>
+              <li><a href="/privacy.html">Privacy Policy</a></li>
+              <li><a href="/terms.html">Terms of Use</a></li>
+              <li><a href="/api/health">API health</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>At a glance</h3>
+            <ul class="footer-facts" role="list">
+              <li>In-app reminders only</li>
+              <li>Custom categories, locked</li>
+              <li>Timers up to 30 days</li>
+              <li>Self-hosted, free-tier friendly</li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 LinkRet. All rights reserved.</span>
+        <span>No push prompts · No trackers · Your data, your backend.</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

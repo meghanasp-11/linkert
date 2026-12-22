@@ -1,12 +1,16 @@
 // LinkRet service worker: offline app-shell caching only.
-const CACHE_VERSION = 'linkret-shell-v8';
+const CACHE_VERSION = 'linkret-shell-v9';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/extension.html',
+  '/privacy.html',
+  '/terms.html',
   '/config.js',
   '/styles.css',
   '/app.js',
   '/manifest.json',
+  '/favicon.svg',
   '/favicon-32.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

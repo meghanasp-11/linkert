@@ -3,26 +3,102 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070b12" />
-  <meta name="description" content="LinkRet — save any link into your own categories, set a reminder, and get an in-app pop-up and chime when it is time to revisit it." />
-  <title>LinkRet</title>
+  <meta name="theme-color" content="#070708" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="application-name" content="LinkRet" />
+
+  <title>LinkRet — Save links. Get reminded. | Smart In-App Link Reminders</title>
+  <meta name="description" content="LinkRet is a calm, dark-mode link manager with smart in-app reminders. Save any URL with a note and custom categories, set a timer, exact time or digest, and get a reminder card, repeating chime and flashing tab when it is time to revisit." />
+  <meta name="keywords" content="LinkRet, link manager, save links, read later app, bookmark manager, link reminders, in-app reminders, custom categories, link organizer, Chrome extension, save tabs, reminder app, personal library" />
+  <meta name="author" content="LinkRet" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LinkRet" />
+  <meta property="og:title" content="LinkRet — Save links. Get reminded." />
+  <meta property="og:description" content="A quiet home for the links you mean to revisit. Save any URL with a note and custom categories, pick the moment, and get an in-app reminder card, chime and flashing tab." />
+  <meta property="og:url" content="/" />
+  <meta property="og:image" content="/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="LinkRet — Save it. Get reminded. Dark link library with an in-app reminder card." />
+  <meta property="og:locale" content="en_US" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LinkRet — Save links. Get reminded." />
+  <meta name="twitter:description" content="Save any link with a note and custom categories, choose when to come back, and get a quiet in-app reminder right on time." />
+  <meta name="twitter:image" content="/og-image.png" />
+  <meta name="twitter:image:alt" content="LinkRet — Save it. Get reminded. Dark link library with an in-app reminder card." />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/favicon-32.png" type="image/png" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "/#website",
+        "name": "LinkRet",
+        "url": "/",
+        "description": "A calm, dark-mode link manager with smart in-app reminders.",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "/#app",
+        "name": "LinkRet",
+        "url": "/",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "Web, Chrome",
+        "browserRequirements": "Requires JavaScript. Requires HTML5.",
+        "description": "Save any link with a note and custom categories, set quick timers, presets, exact times or a digest, and return on time with in-app reminder cards, a repeating chime and a flashing tab title.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Quick Capture with URL validation, short notes and custom categories",
+          "Smart reminders with presets, custom timers up to 30 days, exact date and time, and digest",
+          "In-app reminder cards, repeating two-tone chime and flashing tab title",
+          "Saved Library with search, category filters, sorting and Active or Done views",
+          "Chrome Manifest V3 extension that saves the active tab and schedules reminders",
+          "Asynchronous title, preview and reading-time enrichment with SSRF protection"
+        ]
+      }
+    ]
+  }
+  </script>
   <script defer src="/config.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="ambient" aria-hidden="true"></div>
+
   <div class="app-shell">
-    <header class="topbar">
-      <div class="brand" aria-label="LinkRet">
-        <span class="brand-mark" aria-hidden="true">L</span>
+    <header class="topbar" id="top">
+      <a class="brand" href="#top" aria-label="LinkRet home">
+        <img class="brand-logo" src="/favicon.svg" width="40" height="40" alt="" />
         <span class="brand-text">
           <span class="brand-name">LinkRet</span>
           <span class="brand-tagline">Save it. Get reminded.</span>
         </span>
-      </div>
+      </a>
+
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="#capture" data-nav-link="capture">Capture</a>
+        <a href="#library" data-nav-link="library">Library</a>
+        <a href="#how-it-works" data-nav-link="how-it-works">How it works</a>
+        <a href="#extension" data-nav-link="extension">Extension</a>
+      </nav>
+
       <div class="topbar-actions">
         <div id="statsPill" class="stats-pill" aria-live="polite">0 saved · 0 reminders</div>
         <button id="testAlertBtn" class="btn btn-ghost" type="button">Test Alert</button>
@@ -30,12 +106,94 @@
       </div>
     </header>
 
-    <main class="workspace">
-      <section class="panel capture-panel" aria-labelledby="captureHeading">
+    <main id="main">
+      <section class="hero" aria-labelledby="heroHeading">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Link library · Smart reminders · Chrome extension</p>
+          <h1 id="heroHeading">Save it. <span class="gold-text">Get reminded.</span></h1>
+          <p class="hero-lede">LinkRet is the quiet home for the links you actually want to come back to. Capture any URL with a note and your own categories, choose the exact moment, and let an in-app reminder card, a soft two-tone chime and a flashing tab title bring you back on time.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-large" href="#capture">Capture a link <span aria-hidden="true">↓</span></a>
+            <a class="btn btn-glass btn-large" href="#extension">Get the extension</a>
+          </div>
+          <ul class="hero-highlights" role="list">
+            <li>
+              <span class="highlight-value">In-app</span>
+              <span class="highlight-label">Cards, chime &amp; tab flash — no push prompts</span>
+            </li>
+            <li>
+              <span class="highlight-value">30 days</span>
+              <span class="highlight-label">Custom timers, exact times &amp; weekly digest</span>
+            </li>
+            <li>
+              <span class="highlight-value">Your call</span>
+              <span class="highlight-label">Custom categories that stay locked and yours</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero-showcase" aria-hidden="true">
+          <div class="showcase-halo"></div>
+          <div class="showcase-window">
+            <div class="showcase-window-bar">
+              <span class="showcase-dots"><i></i><i></i><i></i></span>
+              <span class="showcase-window-title">Saved Library</span>
+              <span class="showcase-window-count">3 links</span>
+            </div>
+            <div class="showcase-row">
+              <span class="showcase-thumb thumb-a">D</span>
+              <span class="showcase-row-copy">
+                <strong>Design systems that scale</strong>
+                <small>designsystem.guide · Design</small>
+              </span>
+              <span class="showcase-row-badge">Tomorrow</span>
+            </div>
+            <div class="showcase-row is-due">
+              <span class="showcase-thumb thumb-b">F</span>
+              <span class="showcase-row-copy">
+                <strong>The quiet case for a reading list</strong>
+                <small>fieldnotes.co · Article</small>
+              </span>
+              <span class="showcase-row-badge is-gold">Due in 2m</span>
+            </div>
+            <div class="showcase-row">
+              <span class="showcase-thumb thumb-c">S</span>
+              <span class="showcase-row-copy">
+                <strong>A calmer home office setup</strong>
+                <small>studio.example · Design</small>
+              </span>
+              <span class="showcase-row-badge">Digest</span>
+            </div>
+          </div>
+
+          <div class="showcase-alert">
+            <div class="showcase-alert-top">
+              <span class="showcase-alert-eyebrow"><span class="showcase-dot"></span> Reminder Due</span>
+              <span class="showcase-tag">Design</span>
+            </div>
+            <strong class="showcase-alert-title">Design systems that scale</strong>
+            <p class="showcase-alert-meta">designsystem.guide · saved 2 days ago</p>
+            <div class="showcase-alert-actions">
+              <span class="showcase-btn is-primary">Open Link</span>
+              <span class="showcase-btn">Snooze 5m</span>
+              <span class="showcase-btn">Dismiss</span>
+            </div>
+          </div>
+
+          <div class="showcase-float-chip"><span class="showcase-chip-icon">✦</span> In-app chime · no push prompts</div>
+        </div>
+      </section>
+
+      <section class="panel capture-panel" id="capture" aria-labelledby="captureHeading">
         <div class="panel-heading">
           <div>
-            <h1 id="captureHeading">Quick Capture</h1>
-            <p class="panel-sub">Paste a link, choose a category, and set when LinkRet should remind you.</p>
+            <p class="section-kicker"><span class="kicker-index">01</span> Quick Capture</p>
+            <h2 id="captureHeading">Paste a link. Choose when to come back.</h2>
+            <p class="panel-sub">LinkRet fetches the page title, preview image and reading estimate in the background. Add a note and a category — anything you choose is never overwritten.</p>
+          </div>
+          <div class="panel-meta" aria-hidden="true">
+            <span class="meta-pill">http &amp; https only</span>
+            <span class="meta-pill">max 30 days</span>
           </div>
         </div>
 
@@ -46,7 +204,10 @@
               <input id="urlInput" name="url" type="url" inputmode="url" autocomplete="off" maxlength="2048" placeholder="https://example.com/article" required />
             </div>
             <div class="field">
-              <label for="noteInput">Short Note <span class="optional">optional</span></label>
+              <div class="field-header">
+                <label for="noteInput">Short Note <span class="optional">optional</span></label>
+                <span id="noteCount" class="char-count" aria-hidden="true">0/500</span>
+              </div>
               <input id="noteInput" name="note" type="text" maxlength="500" autocomplete="off" placeholder="Why is this worth revisiting?" />
             </div>
           </div>
@@ -63,16 +224,16 @@
           <div class="field">
             <span class="field-label" id="reminderLabel">Reminder</span>
             <div id="reminderChips" class="chips" role="group" aria-labelledby="reminderLabel">
-              <button type="button" class="chip reminder-chip active" data-reminder="none">No alert</button>
-              <button type="button" class="chip reminder-chip" data-reminder="2m">2 min</button>
-              <button type="button" class="chip reminder-chip" data-reminder="15m">15 min</button>
-              <button type="button" class="chip reminder-chip" data-reminder="1h">1 hr</button>
-              <button type="button" class="chip reminder-chip" data-reminder="tonight">Tonight 8 PM</button>
-              <button type="button" class="chip reminder-chip" data-reminder="tomorrow">Tomorrow 9 AM</button>
-              <button type="button" class="chip reminder-chip" data-reminder="2d">2 days</button>
-              <button type="button" class="chip reminder-chip" data-reminder="3d">3 days</button>
-              <button type="button" class="chip reminder-chip" data-reminder="5d">5 days</button>
-              <button type="button" class="chip reminder-chip" data-reminder="digest">Digest</button>
+              <button type="button" class="chip reminder-chip active" data-reminder="none" aria-pressed="true">No alert</button>
+              <button type="button" class="chip reminder-chip" data-reminder="2m" aria-pressed="false">2 min</button>
+              <button type="button" class="chip reminder-chip" data-reminder="15m" aria-pressed="false">15 min</button>
+              <button type="button" class="chip reminder-chip" data-reminder="1h" aria-pressed="false">1 hr</button>
+              <button type="button" class="chip reminder-chip" data-reminder="tonight" aria-pressed="false">Tonight 8 PM</button>
+              <button type="button" class="chip reminder-chip" data-reminder="tomorrow" aria-pressed="false">Tomorrow 9 AM</button>
+              <button type="button" class="chip reminder-chip" data-reminder="2d" aria-pressed="false">2 days</button>
+              <button type="button" class="chip reminder-chip" data-reminder="3d" aria-pressed="false">3 days</button>
+              <button type="button" class="chip reminder-chip" data-reminder="5d" aria-pressed="false">5 days</button>
+              <button type="button" class="chip reminder-chip" data-reminder="digest" aria-pressed="false">Digest</button>
             </div>
 
             <div class="custom-row">
@@ -96,30 +257,38 @@
           </div>
 
           <div class="capture-actions">
-            <button id="saveBtn" class="btn btn-primary" type="submit">Save Link</button>
+            <button id="saveBtn" class="btn btn-primary btn-save" type="submit">Save Link <span aria-hidden="true">→</span></button>
             <span id="formMessage" class="form-message" aria-live="polite"></span>
           </div>
         </form>
       </section>
 
-      <section class="library-section" aria-labelledby="libraryHeading">
+      <section class="library-section" id="library" aria-labelledby="libraryHeading">
         <div class="library-head">
           <div class="library-title-wrap">
-            <h2 id="libraryHeading">Saved Library</h2>
-            <span id="libraryCount" class="count-badge">0</span>
+            <div>
+              <p class="section-kicker"><span class="kicker-index">02</span> Saved Library</p>
+              <div class="library-heading-line">
+                <h2 id="libraryHeading">Everything worth coming back to.</h2>
+                <span id="libraryCount" class="count-badge">0</span>
+              </div>
+              <p class="panel-sub">Search across titles, notes and domains. Filter by category, sort by priority, and switch to Done whenever you want to restore a finished link.</p>
+            </div>
           </div>
           <div class="library-controls">
             <div class="control search-control">
               <label class="sr-only" for="searchInput">Search saved links</label>
+              <svg class="control-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
               <input id="searchInput" type="search" autocomplete="off" placeholder="Search title, note, URL, category…" />
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
             </div>
-            <div class="control">
+            <div class="control sort-control">
               <label class="sr-only" for="sortSelect">Sort links</label>
               <select id="sortSelect">
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="soonest">Reminder Soonest</option>
-                <option value="shortest">Shortest</option>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="soonest">Reminder soonest</option>
+                <option value="shortest">Shortest read</option>
               </select>
             </div>
             <div class="segmented" id="statusToggle" role="group" aria-label="Link status">
@@ -140,7 +309,194 @@
           <button id="emptyActionBtn" class="btn btn-ghost" type="button" hidden>Clear Filters</button>
         </div>
       </section>
+
+      <section class="how-section" id="how-it-works" aria-labelledby="howHeading">
+        <div class="section-intro">
+          <p class="section-kicker"><span class="kicker-index">03</span> How LinkRet works</p>
+          <h2 id="howHeading">A calmer loop from “I’ll read this” to actually revisiting it.</h2>
+          <p>No feed, no algorithm, no noisy notifications. Three deliberate steps keep saved links moving instead of piling up in another graveyard of bookmarks.</p>
+        </div>
+
+        <div class="how-grid">
+          <article class="how-card">
+            <div class="how-card-top">
+              <span class="how-number">01</span>
+              <span class="how-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"></path></svg>
+              </span>
+            </div>
+            <h3>Capture in seconds</h3>
+            <p>Paste any http or https URL, add an optional note, and choose a category — or leave it on Auto and let LinkRet suggest one. The page title, preview image and reading estimate are fetched asynchronously with an SSRF guard.</p>
+            <ul class="how-tags" role="list">
+              <li>Async enrichment</li>
+              <li>Custom categories locked</li>
+              <li>Up to 2,048 chars</li>
+            </ul>
+          </article>
+
+          <article class="how-card">
+            <div class="how-card-top">
+              <span class="how-number">02</span>
+              <span class="how-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.2 1.8"></path></svg>
+              </span>
+            </div>
+            <h3>Choose the moment</h3>
+            <p>Pick a quick reminder from 2 minutes to 5 days, Tonight 8 PM or Tomorrow 9 AM. Set a custom timer up to 30 days, pin an exact date and time, or tuck the link into your scheduled Digest.</p>
+            <ul class="how-tags" role="list">
+              <li>10 quick presets</li>
+              <li>Custom &amp; exact times</li>
+              <li>Digest schedule</li>
+            </ul>
+          </article>
+
+          <article class="how-card">
+            <div class="how-card-top">
+              <span class="how-number">03</span>
+              <span class="how-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+              </span>
+            </div>
+            <h3>Return right on time</h3>
+            <p>While LinkRet is open, due links rise into a floating reminder card with Open Link, Snooze 5m and Dismiss actions. A repeating two-tone chime and flashing tab title keep nudging until you act — no OS permission required.</p>
+            <ul class="how-tags" role="list">
+              <li>In-app cards &amp; chime</li>
+              <li>Polls due links every 5s</li>
+              <li>Done &amp; Restore</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="feature-strip">
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+            </span>
+            <div>
+              <strong>Search, filter, sort</strong>
+              <span>Scan titles, notes, URLs and domains; sort by newest, oldest, reminder soonest or shortest read.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"></path></svg>
+            </span>
+            <div>
+              <strong>Active &amp; Done views</strong>
+              <span>Mark a link Done when you finish it, restore it anytime, snooze for a day, or edit note, category and reminder.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>
+            </span>
+            <div>
+              <strong>Digest on your schedule</strong>
+              <span>Bundle Digest links into one reminder at your chosen time in your timezone, on Sundays, weekdays or daily.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.6 2.9 8 7 10 4.1-2 7-5.4 7-10V6l-7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>
+            </span>
+            <div>
+              <strong>Private by design</strong>
+              <span>No analytics, no ad trackers, no push service. Your links live in your own LinkRet backend, and categories stay in your browser.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="extension-section" id="extension" aria-labelledby="extensionHeading">
+        <div class="extension-card">
+          <div class="extension-copy">
+            <p class="section-kicker"><span class="kicker-index">04</span> Chrome Extension</p>
+            <h2 id="extensionHeading">Save the tab you’re on, without leaving it.</h2>
+            <p>LinkRet Quick Save is a Manifest V3 extension with the same categories and reminder picker as the web app. It fills in the active tab’s URL and title, saves to your LinkRet instance, and schedules a Chrome alarm for the reminder.</p>
+            <ul class="extension-list" role="list">
+              <li>Auto-fills the active tab’s URL and title</li>
+              <li>Syncs categories with your saved library</li>
+              <li>Opens <code>/?alert=&lt;linkId&gt;</code> when an alarm fires</li>
+              <li>Uses only <code>activeTab</code>, <code>storage</code> and <code>alarms</code></li>
+            </ul>
+            <div class="extension-actions">
+              <a class="btn btn-primary" href="/extension.html">Extension setup guide</a>
+              <a class="btn btn-glass" href="#capture">Use the web app</a>
+            </div>
+          </div>
+
+          <div class="extension-steps" aria-label="Install extension steps">
+            <p class="steps-title">Install unpacked in about a minute</p>
+            <ol class="steps">
+              <li>
+                <span class="step-num">1</span>
+                <div><strong>Open <code>chrome://extensions</code></strong><span>Turn on Developer mode.</span></div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div><strong>Load unpacked</strong><span>Select the <code>extension/</code> folder in this repo.</span></div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div><strong>Pin LinkRet Quick Save</strong><span>Point it at your LinkRet URL — localhost by default.</span></div>
+              </li>
+            </ol>
+            <p class="steps-note">Defaults to <code>http://localhost:8080</code> for local development. Full instructions live in the setup guide.</p>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand brand-footer" href="#top" aria-label="LinkRet home">
+            <img class="brand-logo" src="/favicon.svg" width="36" height="36" alt="" />
+            <span class="brand-text">
+              <span class="brand-name">LinkRet</span>
+              <span class="brand-tagline">Save it. Get reminded.</span>
+            </span>
+          </a>
+          <p>A quiet, dark-mode link library with in-app reminders. Capture what matters, choose your moment, and come back to it on time.</p>
+        </div>
+
+        <nav class="footer-cols" aria-label="Footer navigation">
+          <div class="footer-col">
+            <h3>Product</h3>
+            <ul role="list">
+              <li><a href="#capture">Quick Capture</a></li>
+              <li><a href="#library">Saved Library</a></li>
+              <li><a href="#how-it-works">How it works</a></li>
+              <li><a href="#extension">Chrome extension</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>Resources</h3>
+            <ul role="list">
+              <li><a href="/extension.html">Extension setup</a></li>
+              <li><a href="/privacy.html">Privacy Policy</a></li>
+              <li><a href="/terms.html">Terms of Use</a></li>
+              <li><a href="/api/health">API health</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>At a glance</h3>
+            <ul class="footer-facts" role="list">
+              <li>In-app reminders only</li>
+              <li>Custom categories, locked</li>
+              <li>Timers up to 30 days</li>
+              <li>Self-hosted, free-tier friendly</li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 LinkRet. All rights reserved.</span>
+        <span>No push prompts · No trackers · Your data, your backend.</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
   </div>
 
   <div id="notifStack" class="notif-stack" aria-live="assertive" aria-atomic="false"></div>
@@ -149,7 +505,10 @@
   <div id="settingsModal" class="modal-backdrop" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="modal-head">
-        <h2 id="settingsTitle">Settings</h2>
+        <div>
+          <p class="modal-eyebrow">Preferences</p>
+          <h2 id="settingsTitle">Settings</h2>
+        </div>
         <button class="icon-btn" type="button" data-close-modal="settingsModal" aria-label="Close settings">✕</button>
       </div>
       <form id="settingsForm" novalidate>
@@ -181,13 +540,19 @@
   <div id="editModal" class="modal-backdrop" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
       <div class="modal-head">
-        <h2 id="editTitle">Edit Link</h2>
+        <div>
+          <p class="modal-eyebrow">Saved link</p>
+          <h2 id="editTitle">Edit Link</h2>
+        </div>
         <button class="icon-btn" type="button" data-close-modal="editModal" aria-label="Close edit dialog">✕</button>
       </div>
       <form id="editForm" novalidate>
         <p id="editLinkUrl" class="edit-url"></p>
         <div class="field">
-          <label for="editNoteInput">Note</label>
+          <div class="field-header">
+            <label for="editNoteInput">Note</label>
+            <span id="editNoteCount" class="char-count" aria-hidden="true">0/500</span>
+          </div>
           <textarea id="editNoteInput" rows="3" maxlength="500" placeholder="Add or update a note"></textarea>
         </div>
         <div class="form-row two-col">
@@ -223,6 +588,23 @@
           <button id="editSaveBtn" class="btn btn-primary" type="submit">Save Changes</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop" hidden>
+    <div class="modal modal-compact" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="modal-head">
+        <div>
+          <p class="modal-eyebrow">Confirm action</p>
+          <h2 id="confirmTitle">Delete link?</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal="confirmModal" aria-label="Close confirmation dialog">✕</button>
+      </div>
+      <p id="confirmMessage" class="confirm-copy">This link and its reminder will be removed permanently.</p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="btn btn-ghost" type="button" data-close-modal="confirmModal">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete Link</button>
+      </div>
     </div>
   </div>
 </body>
