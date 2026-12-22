@@ -66,6 +66,14 @@ public class Link {
     @Column(name = "topic_tag", nullable = false, length = 100)
     private String topicTag = "General";
 
+    /**
+     * True when the user explicitly picked or typed a category. Background enrichment
+     * must never overwrite a locked category.
+     */
+    @Builder.Default
+    @Column(name = "topic_locked", nullable = false)
+    private Boolean topicLocked = false;
+
     @Builder.Default
     @Column(name = "est_duration_mins", nullable = false)
     private Integer estDurationMins = 5;
@@ -102,6 +110,9 @@ public class Link {
         }
         if (this.topicTag == null || this.topicTag.isBlank()) {
             this.topicTag = "General";
+        }
+        if (this.topicLocked == null) {
+            this.topicLocked = false;
         }
         if (this.estDurationMins == null) {
             this.estDurationMins = 5;

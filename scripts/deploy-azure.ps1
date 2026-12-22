@@ -7,13 +7,13 @@ Builds the Spring Boot jar and deploys it to an Azure App Service F1 app using t
 profile (persistent H2 file at /home/linkret.mv.db; no external DB account required).
 Requires Azure CLI (logged in via 'az login') and, unless -SkipBuild, JDK 21 + Maven.
 Optional environment variables copied to App Service settings when present:
-  VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, GEMINI_API_KEY, GEMINI_MODEL, APP_CORS_ORIGINS
+  GEMINI_API_KEY, GEMINI_MODEL, APP_CORS_ORIGINS, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 #>
 param(
     [string]$ResourceGroup = 'linkret-rg',
     [string]$Location = 'uaenorth',
     [string]$PlanName = 'linkret-plan',
-    [string]$AppName = 'linkret-java',
+    [string]$AppName = 'linkret-app',
     [string]$JarPath = 'target/linkret-0.1.0-SNAPSHOT.jar',
     [string]$Runtime = 'JAVA:21-java21',
     [switch]$SkipBuild

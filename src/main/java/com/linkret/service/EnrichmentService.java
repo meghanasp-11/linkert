@@ -38,8 +38,7 @@ public class EnrichmentService {
     private static final Duration GEMINI_TIMEOUT = Duration.ofSeconds(10);
     private static final String USER_AGENT = "Mozilla/5.0 (compatible; LinkRetBot/1.0; +https://linkret.local)";
     private static final Set<String> ALLOWED_TAGS = Set.of(
-            "Core Java", "Spring Boot", "JVM Internals", "Concurrency",
-            "Java 21", "Testing", "Build Tools", "General"
+            "General", "Video", "Article", "Social", "Shopping", "Coding", "Design"
     );
     private static final Pattern JSON_OBJECT = Pattern.compile("\\{.*\\}", Pattern.DOTALL);
     private static final Pattern MODEL_NAME = Pattern.compile("[A-Za-z0-9._-]+");
@@ -137,7 +136,7 @@ public class EnrichmentService {
                     .userAgent(USER_AGENT)
                     .timeout((int) SCRAPE_TIMEOUT.toMillis())
                     .maxBodySize(512 * 1024)
-                    .followRedirects(true)
+                    .followRedirects(false)
                     .ignoreHttpErrors(true)
                     .get();
 
@@ -324,9 +323,9 @@ public class EnrichmentService {
 
     private Optional<Classification> classifyWithGemini(String url, String title, String platform) throws Exception {
         String safeTitle = title == null ? "" : title;
-        String prompt = "Classify this saved link for a Java developer reading library. "
+        String prompt = "Classify this saved link for a general-purpose personal link manager. "
                 + "Return ONLY a compact JSON object with keys topicTag and estDurationMins. "
-                + "topicTag must be one of: Core Java, Spring Boot, JVM Internals, Concurrency, Java 21, Testing, Build Tools, General. "
+                + "topicTag must be one of: General, Video, Article, Social, Shopping, Coding, Design. "
                 + "estDurationMins must be an integer (2 for short/reel, 5 for article, 15 for typical video, 30 for long tutorial). "
                 + "URL: " + url + "\n"
                 + "Platform: " + (platform == null ? "web" : platform) + "\n"
@@ -424,27 +423,18 @@ public class EnrichmentService {
 
         String topic = "General";
         String haystack = lowerUrl + " " + lowerTitle;
-        if (containsAny(haystack, "spring boot", "springboot", "spring-boot", "spring.io", "spring framework",
-                "spring mvc", "spring data", "spring security", "webflux", "actuator", "spring cloud")) {
-            topic = "Spring Boot";
-        } else if (containsAny(haystack, "thread", "concurrency", "virtual thread", "executor",
-                "completablefuture", "reactive", "jep 444", "jep 425", "synchronized", "lock-free", "forkjoin")) {
-            topic = "Concurrency";
-        } else if (containsAny(haystack, "jvm", "garbage collection", "garbage collector", "classloader",
-                "bytecode", "graal", "heap", "jit", "memory model", "profiling", "jmh", "java flight recorder", "gc ")) {
-            topic = "JVM Internals";
-        } else if (containsAny(haystack, "java 21", "java21", "jdk 21", "jdk21", "pattern matching",
-                "sealed class", "sealed interface", "record class", "records", "text block", "structured concurrency")) {
-            topic = "Java 21";
-        } else if (containsAny(haystack, "junit", "mockito", "testcontainers", "assertj", "testing", "tdd",
-                "integration test", "unit test", "rest assured")) {
-            topic = "Testing";
-        } else if (containsAny(haystack, "maven", "gradle", "jlink", "jpackage", "jbang", "build tool",
-                "dependency management", "pom.xml", "build.gradle")) {
-            topic = "Build Tools";
-        } else if (containsAny(haystack, "java", "jdk", "jre", "oracle", "openjdk", "collections", "stream api",
-                "lambda", "generics", "javadoc", "core java", "oop")) {
-            topic = "Core Java";
+        if (containsAny(haystack, "youtube.com", "youtu.be", "vimeo.com", "twitch.tv", "/video", "/watch", "reel", "shorts")) {
+            topic = "Video";
+        } else if (containsAny(haystack, "amazon.", "flipkart.", "etsy.com", "ebay.", "shop.", "store.", "product", "buy ", "shopping", "cart")) {
+            topic = "Shopping";
+        } else if (containsAny(haystack, "figma.com", "dribbble.com", "behance.net", "pinterest.", "fonts.google", "design", "ui/ux", "ux ", "typography", "illustration")) {
+            topic = "Design";
+        } else if (containsAny(haystack, "github.com", "gitlab.com", "stackoverflow.com", "npmjs.com", "pypi.org", "developer.", "docs.", "/docs/", "documentation", "api reference", "coding", "programming", "code", "python", "javascript", "java", "spring", "react", "css", "html", "sql", "docker", "kubernetes")) {
+            topic = "Coding";
+        } else if (containsAny(haystack, "instagram.com", "twitter.com", "x.com/", "facebook.com", "tiktok.com", "linkedin.com", "reddit.com", "threads.net", "social")) {
+            topic = "Social";
+        } else if (containsAny(haystack, "medium.com", "substack.com", "dev.to", "blog", "article", "news", "guide", "tutorial", "wikipedia.org", "essay", "read")) {
+            topic = "Article";
         }
 
         return new Classification(topic, mins);
@@ -483,18 +473,14 @@ public class EnrichmentService {
                 return allowed;
             }
         }
-        // common aliases, normalised into Java-focused topics
+        // common aliases, normalised into general-purpose topics
         String lower = cleaned.toLowerCase(Locale.ROOT);
-        if (lower.contains("spring") || lower.contains("webflux") || lower.contains("actuator")) return "Spring Boot";
-        if (lower.contains("thread") || lower.contains("concurren") || lower.contains("reactive")) return "Concurrency";
-        if (lower.contains("jvm") || lower.contains("garbage") || lower.contains("bytecode")
-                || lower.contains("classloader") || lower.contains("graal") || lower.contains("gc")) return "JVM Internals";
-        if (lower.contains("java 21") || lower.contains("jdk 21") || lower.contains("pattern matching")
-                || lower.contains("sealed") || lower.contains("record")) return "Java 21";
-        if (lower.contains("test") || lower.contains("junit") || lower.contains("mockito")) return "Testing";
-        if (lower.contains("maven") || lower.contains("gradle") || lower.contains("build")) return "Build Tools";
-        if (lower.contains("core java") || lower.equals("java") || lower.contains("jdk")
-                || lower.contains("collections") || lower.contains("stream") || lower.contains("lambda")) return "Core Java";
+        if (lower.contains("video") || lower.contains("watch") || lower.contains("youtube") || lower.contains("reel")) return "Video";
+        if (lower.contains("social") || lower.contains("instagram") || lower.contains("twitter") || lower.contains("facebook") || lower.contains("tiktok")) return "Social";
+        if (lower.contains("shop") || lower.contains("product") || lower.contains("store") || lower.contains("buy")) return "Shopping";
+        if (lower.contains("design") || lower.contains("ui") || lower.contains("ux") || lower.contains("figma") || lower.contains("art")) return "Design";
+        if (lower.contains("code") || lower.contains("dev") || lower.contains("program") || lower.contains("tech") || lower.contains("software")) return "Coding";
+        if (lower.contains("article") || lower.contains("blog") || lower.contains("news") || lower.contains("read") || lower.contains("guide")) return "Article";
         return "General";
     }
 

@@ -2,427 +2,228 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-
-  <title>LinkRet — The Java developer's reading library</title>
-  <meta name="description" content="LinkRet is a Java-focused reading library with smart reminders. Save the best Java docs, Spring Boot guides, JVM deep dives and conference talks — then get a quiet nudge when you are ready to read." />
-  <meta name="keywords" content="Java, learn Java, Spring Boot, JVM, save links, read later, bookmark manager, smart reminders, Java 21, PWA" />
-  <meta name="author" content="LinkRet" />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="/" />
-
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="/" />
-  <meta property="og:title" content="LinkRet — The Java developer's reading library" />
-  <meta property="og:description" content="Save the best of Java. Remember it when you have time. Docs, deep dives, talks and Spring Boot guides in one calm library." />
-  <meta property="og:site_name" content="LinkRet" />
-  <meta property="og:image" content="/og-image.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="LinkRet.java — Save Java. Remember it." />
-
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="LinkRet — The Java developer's reading library" />
-  <meta name="twitter:description" content="Save Java docs, talks and tutorials, set smart reminders, and actually come back to them." />
-  <meta name="twitter:image" content="/og-image.png" />
-
-  <meta name="theme-color" content="#f8fbfd" />
-  <meta name="color-scheme" content="light" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="LinkRet.java" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b12" />
+  <meta name="description" content="LinkRet — save any link into your own categories, set a reminder, and get an in-app pop-up and chime when it is time to revisit it." />
+  <title>LinkRet</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" href="/favicon-32.png" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
+  <script defer src="/config.js"></script>
+  <script defer src="/app.js"></script>
 </head>
-<body data-page="home">
-  <a class="skip-link" href="#main-content">Skip to content</a>
-
-  <!-- Top navigation -->
-  <header class="nav" id="siteNav">
-    <div class="nav-inner">
-      <a href="#top" class="nav-brand" aria-label="LinkRet — back to top">
-        <img class="nav-logo-img" src="/icons/icon-192.png" width="28" height="28" alt="" />
-        <span class="nav-wordmark">LinkRet<span class="nav-java-dot" aria-hidden="true">.java</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Page sections">
-        <a href="#features">Features</a>
-        <a href="#how-it-works">How it works</a>
-        <a href="#toolkit">Toolkit</a>
-        <a href="#faq">FAQ</a>
-      </nav>
-      <div class="nav-actions">
-        <a class="nav-pill" href="/library" aria-label="Open saved library">
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M4 4.5h4v11H4zM11 4.5h5v11h-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="M5.7 7h.6M12.7 7h1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
-          <span>Library</span>
-        </a>
-        <a id="fab" class="btn btn-primary btn-sm" href="/save" aria-label="Save a new Java link">
-          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-          </svg>
-          Save Link
-        </a>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="LinkRet">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span class="brand-text">
+          <span class="brand-name">LinkRet</span>
+          <span class="brand-tagline">Save it. Get reminded.</span>
+        </span>
       </div>
+      <div class="topbar-actions">
+        <div id="statsPill" class="stats-pill" aria-live="polite">0 saved · 0 reminders</div>
+        <button id="testAlertBtn" class="btn btn-ghost" type="button">Test Alert</button>
+        <button id="settingsBtn" class="btn btn-ghost" type="button">Settings</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel capture-panel" aria-labelledby="captureHeading">
+        <div class="panel-heading">
+          <div>
+            <h1 id="captureHeading">Quick Capture</h1>
+            <p class="panel-sub">Paste a link, choose a category, and set when LinkRet should remind you.</p>
+          </div>
+        </div>
+
+        <form id="captureForm" novalidate>
+          <div class="form-row two-col">
+            <div class="field">
+              <label for="urlInput">URL</label>
+              <input id="urlInput" name="url" type="url" inputmode="url" autocomplete="off" maxlength="2048" placeholder="https://example.com/article" required />
+            </div>
+            <div class="field">
+              <label for="noteInput">Short Note <span class="optional">optional</span></label>
+              <input id="noteInput" name="note" type="text" maxlength="500" autocomplete="off" placeholder="Why is this worth revisiting?" />
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="categoryLabel">Category</span>
+            <div id="categoryPicker" class="chips" role="group" aria-labelledby="categoryLabel"></div>
+            <div class="inline-add">
+              <input id="newCategoryInput" type="text" maxlength="40" autocomplete="off" placeholder="New category (Study, Work, Design, Shopping…)" aria-label="New category name" />
+              <button id="addCategoryBtn" class="btn btn-ghost btn-small" type="button">+ Add</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="reminderLabel">Reminder</span>
+            <div id="reminderChips" class="chips" role="group" aria-labelledby="reminderLabel">
+              <button type="button" class="chip reminder-chip active" data-reminder="none">No alert</button>
+              <button type="button" class="chip reminder-chip" data-reminder="2m">2 min</button>
+              <button type="button" class="chip reminder-chip" data-reminder="15m">15 min</button>
+              <button type="button" class="chip reminder-chip" data-reminder="1h">1 hr</button>
+              <button type="button" class="chip reminder-chip" data-reminder="tonight">Tonight 8 PM</button>
+              <button type="button" class="chip reminder-chip" data-reminder="tomorrow">Tomorrow 9 AM</button>
+              <button type="button" class="chip reminder-chip" data-reminder="2d">2 days</button>
+              <button type="button" class="chip reminder-chip" data-reminder="3d">3 days</button>
+              <button type="button" class="chip reminder-chip" data-reminder="5d">5 days</button>
+              <button type="button" class="chip reminder-chip" data-reminder="digest">Digest</button>
+            </div>
+
+            <div class="custom-row">
+              <div class="custom-group">
+                <label for="customTimerInput">Custom timer</label>
+                <div class="custom-controls">
+                  <input id="customTimerInput" type="number" min="1" max="43200" step="1" inputmode="numeric" placeholder="30" aria-label="Custom timer amount" />
+                  <select id="customTimerUnit" aria-label="Custom timer unit">
+                    <option value="minutes">Minutes</option>
+                    <option value="hours">Hours</option>
+                    <option value="days">Days</option>
+                  </select>
+                </div>
+              </div>
+              <div class="custom-group">
+                <label for="exactReminderInput">Or exact date &amp; time</label>
+                <input id="exactReminderInput" type="datetime-local" />
+              </div>
+            </div>
+            <p id="reminderPreview" class="reminder-preview" aria-live="polite">No alert — saved immediately.</p>
+          </div>
+
+          <div class="capture-actions">
+            <button id="saveBtn" class="btn btn-primary" type="submit">Save Link</button>
+            <span id="formMessage" class="form-message" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="library-section" aria-labelledby="libraryHeading">
+        <div class="library-head">
+          <div class="library-title-wrap">
+            <h2 id="libraryHeading">Saved Library</h2>
+            <span id="libraryCount" class="count-badge">0</span>
+          </div>
+          <div class="library-controls">
+            <div class="control search-control">
+              <label class="sr-only" for="searchInput">Search saved links</label>
+              <input id="searchInput" type="search" autocomplete="off" placeholder="Search title, note, URL, category…" />
+            </div>
+            <div class="control">
+              <label class="sr-only" for="sortSelect">Sort links</label>
+              <select id="sortSelect">
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+                <option value="soonest">Reminder Soonest</option>
+                <option value="shortest">Shortest</option>
+              </select>
+            </div>
+            <div class="segmented" id="statusToggle" role="group" aria-label="Link status">
+              <button type="button" class="segment active" data-status="ACTIVE" aria-pressed="true">Active</button>
+              <button type="button" class="segment" data-status="DONE" aria-pressed="false">Done</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="categoryFilters" class="chips filter-chips" role="group" aria-label="Filter by category"></div>
+
+        <div id="libraryGrid" class="link-grid" aria-live="polite"></div>
+
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">◎</div>
+          <h3 id="emptyTitle">No links saved yet</h3>
+          <p id="emptyText">Paste a URL above and save it to see it here.</p>
+          <button id="emptyActionBtn" class="btn btn-ghost" type="button" hidden>Clear Filters</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="notifStack" class="notif-stack" aria-live="assertive" aria-atomic="false"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="icon-btn" type="button" data-close-modal="settingsModal" aria-label="Close settings">✕</button>
+      </div>
+      <form id="settingsForm" novalidate>
+        <div class="field">
+          <label for="timezoneInput">Timezone</label>
+          <input id="timezoneInput" type="text" maxlength="64" autocomplete="off" placeholder="Asia/Kolkata" />
+          <p class="hint">IANA timezone used for preset reminders and digest times, e.g. Asia/Kolkata, America/New_York, UTC.</p>
+        </div>
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="digestTimeInput">Digest Time <span class="optional">optional</span></label>
+            <input id="digestTimeInput" type="time" />
+          </div>
+          <div class="field">
+            <label for="digestDaysInput">Digest Days</label>
+            <input id="digestDaysInput" type="text" maxlength="64" autocomplete="off" placeholder="SUN or MON,WED,FRI or DAILY" />
+          </div>
+        </div>
+        <p class="hint">Digest links are bundled into one reminder on these days at the digest time.</p>
+        <p id="settingsMessage" class="form-message" aria-live="polite"></p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" type="button" data-close-modal="settingsModal">Cancel</button>
+          <button id="settingsSaveBtn" class="btn btn-primary" type="submit">Save Settings</button>
+        </div>
+      </form>
     </div>
-  </header>
+  </div>
 
-  <main id="main-content">
-    <span id="top" class="anchor-offset" aria-hidden="true"></span>
-
-    <!-- Hero -->
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="hero-inner">
-        <div class="hero-copy reveal">
-          <p class="eyebrow"><span class="eyebrow-badge">Java Edition</span> Your Java developer reading library</p>
-          <h1 class="hero-headline" id="hero-heading">Save Java.<br /><span class="hero-highlight">Remember it.</span></h1>
-          <p class="hero-sub">Every Java doc, Spring Boot guide, JVM deep dive and conference talk worth your time — in one calm library. LinkRet grabs the title, topic and read time, then nudges you when you actually have a minute to spare.</p>
-          <div class="hero-actions">
-            <a id="heroSaveBtn" class="btn btn-primary btn-lg" href="/save">
-              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-              </svg>
-              Save a Java link
-            </a>
-            <a class="btn btn-ghost btn-lg" href="#how-it-works">See how it works</a>
-          </div>
-          <dl class="hero-stats" aria-label="Your Java library at a glance">
-            <div class="hero-stat">
-              <dt class="hero-stat-label">Java links saved</dt>
-              <dd class="hero-stat-num" id="heroStatCount" aria-live="polite">0</dd>
-            </div>
-            <div class="hero-stat">
-              <dt class="hero-stat-label">reminders set</dt>
-              <dd class="hero-stat-num" id="heroStatReminders" aria-live="polite">0</dd>
-            </div>
-            <div class="hero-stat">
-              <dt class="hero-stat-label">JVM warmed up</dt>
-              <dd class="hero-stat-num">100%</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div class="hero-visual reveal" id="heroLab">
-          <div class="hero-glow" aria-hidden="true"></div>
-
-          <figure class="hero-img hero-img--coffee">
-            <img src="/images/hero-java-coffee.svg" width="560" height="560" alt="A blue Java coffee cup with amber steam, floating code cards and a JDK 21 badge" fetchpriority="high" />
-          </figure>
-
-          <div class="hero-code-card" id="javaDemo">
-            <div class="code-top">
-              <div class="code-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <span class="code-file" id="javaDemoFile">Hello.java</span>
-              <button id="javaRunBtn" class="code-run" type="button">
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1.5 1.2 8.6 5 1.5 8.8z"/></svg>
-                <span id="javaRunLabel">Run</span>
-              </button>
-            </div>
-            <div class="code-tabs" role="tablist" aria-label="Java code samples">
-              <button type="button" class="code-tab active" data-sample="hello" role="tab" aria-selected="true">Hello.java</button>
-              <button type="button" class="code-tab" data-sample="threads" role="tab" aria-selected="false">Threads.java</button>
-              <button type="button" class="code-tab" data-sample="spring" role="tab" aria-selected="false">Api.java</button>
-            </div>
-            <pre class="code-body" id="javaDemoCode" aria-live="polite">public class Hello {
-  public static void main(String[] args) {
-    System.out.println("Hello, LinkRet!");
-  }
-}</pre>
-            <div class="code-output" id="javaDemoOutput" aria-live="polite"><span class="code-prompt">$</span> Press Run to compile &amp; run</div>
-          </div>
-
-          <figure class="hero-img hero-img--desk">
-            <img src="/images/hero-java-desk.svg" width="560" height="420" alt="A laptop showing Java code, a coffee mug, Java books and a reminder card" loading="lazy" />
-          </figure>
-
-          <span class="float-chip float-chip--jdk">JDK 21 LTS</span>
-          <span class="float-chip float-chip--jvm">Spring Boot 3.5</span>
-        </div>
+  <div id="editModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+      <div class="modal-head">
+        <h2 id="editTitle">Edit Link</h2>
+        <button class="icon-btn" type="button" data-close-modal="editModal" aria-label="Close edit dialog">✕</button>
       </div>
-    </section>
-
-    <!-- Feature strip -->
-    <section class="strip" aria-label="LinkRet highlights">
-      <div class="strip-inner">
-        <span><strong>One-click capture</strong> for Java docs, blogs, talks &amp; repos</span>
-        <span><strong>Smart timed alerts</strong> that respect your coding flow</span>
-        <span><strong>Digest bundling</strong> for zero notification fatigue</span>
-        <span><strong>Built on Java 21</strong> + Spring Boot, top to bottom</span>
-      </div>
-    </section>
-
-    <!-- Features bento -->
-    <section class="section features-section" id="features" aria-labelledby="features-heading">
-      <div class="section-inner">
-        <div class="section-head reveal">
-          <p class="eyebrow">Features</p>
-          <h2 class="section-title" id="features-heading">Everything Java-worthy,<br class="title-br" /> right on time.</h2>
-          <p class="section-sub">LinkRet replaces the digital graveyard of forgotten bookmarks with an active Java reading library that knows when to nudge you — and when to stay quiet.</p>
+      <form id="editForm" novalidate>
+        <p id="editLinkUrl" class="edit-url"></p>
+        <div class="field">
+          <label for="editNoteInput">Note</label>
+          <textarea id="editNoteInput" rows="3" maxlength="500" placeholder="Add or update a note"></textarea>
         </div>
-
-        <div class="bento">
-          <article class="bento-card bento-card--wide bento-card--light reveal">
-            <div class="bento-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Frictionless Java capture</h3>
-            <p>Paste a URL or share straight from your phone&rsquo;s share sheet. LinkRet saves it in a blink and enriches it in the background — title, thumbnail, Java topic, and an estimated reading or watch time.</p>
-            <div class="bento-share-demo" aria-hidden="true">
-              <span class="share-app">Oracle docs</span>
-              <span class="share-arrow">&rarr;</span>
-              <span class="share-app share-app--active"><img src="/icons/icon-192.png" width="18" height="18" alt="" /> LinkRet</span>
-              <span class="share-caption">Saved &middot; Core Java &middot; 5 min</span>
-            </div>
-            <a class="bento-link" href="/save">Save a Java link now <span aria-hidden="true">&rsaquo;</span></a>
-          </article>
-
-          <article class="bento-card bento-card--dark reveal">
-            <div class="bento-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Smart timed alerts</h3>
-            <p>Pick tonight at 8, this weekend, tomorrow before stand-up, or an exact instant. A 30-second scheduler checks what&rsquo;s due and delivers one clear reminder.</p>
-            <ul class="bento-list">
-              <li>Tonight, weekend &amp; custom times</li>
-              <li>Snooze 5 minutes from the alert card</li>
-              <li>Reschedules fire again automatically</li>
-            </ul>
-          </article>
-
-          <article class="bento-card bento-card--berry reveal">
-            <div class="bento-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="18" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
-            </div>
-            <h3>Digest bundling</h3>
-            <p>No pings during code reviews. Links marked <em>Digest</em> wait patiently and arrive together in one tidy notification on your Java study schedule.</p>
-            <p class="bento-dynamic" id="digestSummary">Your digest schedule loads here.</p>
-            <a class="bento-link bento-link--light" href="/library?action=settings">Change digest schedule <span aria-hidden="true">&rsaquo;</span></a>
-          </article>
-
-          <article class="bento-card bento-card--light reveal">
-            <div class="bento-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
-            </div>
-            <h3>Coffee-break matching</h3>
-            <p>Tell LinkRet how much time you have and it surfaces only Java links that fit &mdash; a 2-minute tip or a 30-minute deep dive.</p>
-            <a class="bento-link" href="/library?mood=5">Try &ldquo;I have 5 minutes&rdquo; <span aria-hidden="true">&rsaquo;</span></a>
-          </article>
-
-          <article class="bento-card bento-card--light reveal">
-            <div class="bento-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><path d="M14 17.5h7M17.5 14v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Sorted by Java topic</h3>
-            <p>Core Java, Spring Boot, JVM Internals, Concurrency and more. Add your own categories, search instantly and sort your library the way you think.</p>
-            <a class="bento-link" href="/library">Open your library <span aria-hidden="true">&rsaquo;</span></a>
-          </article>
-
-          <article class="bento-card bento-card--full bento-card--light reveal">
-            <div class="bento-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9 7h6M9 10.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Java everywhere</h3>
-            <p>Install LinkRet as an app on your phone or desktop, share links to it from any app, and get Web Push reminders. On Chrome, the companion extension saves the Java page you&rsquo;re reading in one click.</p>
-            <div class="bento-actions">
-              <button class="btn btn-secondary btn-sm" id="installAppBtn" type="button">Install app</button>
-              <a class="btn btn-ghost btn-sm" href="#faq">Install help</a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- How it works (dark showcase) -->
-    <section class="showcase" id="how-it-works" aria-labelledby="how-heading">
-      <div class="section-inner">
-        <div class="section-head section-head--center reveal">
-          <p class="eyebrow eyebrow--light">How it works</p>
-          <h2 class="section-title section-title--light" id="how-heading">Three small steps.<br class="title-br" /> Zero tab chaos.</h2>
-          <p class="section-sub section-sub--light">Capture takes a second. Java enrichment, scheduling and delivery happen quietly in the background.</p>
-        </div>
-
-        <div class="steps-grid">
-          <article class="step-card reveal">
-            <span class="step-num">01</span>
-            <h3>Save Java anything</h3>
-            <p>Paste a link, use the share sheet, or hit the Chrome extension. LinkRet records it instantly and fetches the title, preview image, Java topic and duration asynchronously.</p>
-            <a class="step-link" href="/save">Save a Java link <span aria-hidden="true">&rsaquo;</span></a>
-          </article>
-
-          <article class="step-card reveal">
-            <span class="step-num">02</span>
-            <h3>Choose when</h3>
-            <p>Set a one-off reminder for tonight, this weekend or an exact time. Or pick <em>Digest</em> to bundle several Java links into one scheduled study notification.</p>
-            <a class="step-link" href="/library?action=settings">Set your digest <span aria-hidden="true">&rsaquo;</span></a>
-          </article>
-
-          <article class="step-card reveal">
-            <span class="step-num">03</span>
-            <h3>Get nudged</h3>
-            <p>When a reminder is due, LinkRet shows a quiet in-app card with a chime, sends a Web Push if you enabled alerts, and lets you snooze in one tap.</p>
-            <button id="testAlertBtn" class="btn btn-light btn-sm" type="button">Preview an alert</button>
-          </article>
-        </div>
-
-        <div class="showcase-metrics reveal">
-          <div class="metric">
-            <strong>One</strong>
-            <span>digest notification per scheduled study day</span>
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="editCategorySelect">Category</label>
+            <select id="editCategorySelect"></select>
           </div>
-          <div class="metric">
-            <strong>Zero</strong>
-            <span>repeat nods for a reminder you already saw</span>
-          </div>
-          <div class="metric">
-            <strong>Snooze</strong>
-            <span>from the alert card &mdash; reschedules and fires again</span>
+          <div class="field">
+            <label for="editNewCategoryInput">Or new category</label>
+            <input id="editNewCategoryInput" type="text" maxlength="40" autocomplete="off" placeholder="Leave blank to keep selection" />
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- Toolkit / everywhere -->
-    <section class="section toolkit" id="toolkit" aria-labelledby="toolkit-heading">
-      <div class="section-inner toolkit-grid">
-        <div class="toolkit-copy reveal">
-          <p class="eyebrow">A pure Java foundation</p>
-          <h2 class="section-title" id="toolkit-heading">Java on the backend.<br />Java on the menu.</h2>
-          <p class="section-sub section-sub--left">The API is Java 21 + Spring Boot 3.5 with Spring Data JPA, Jsoup enrichment, scheduled alerts and Web Push. The library focuses only on Java learning — Core Java, Spring, JVM and the ecosystem around them.</p>
-          <div class="toolkit-actions">
-            <a class="btn btn-primary" href="/library?action=settings">Set up device alerts</a>
-            <a class="btn btn-ghost" href="/save">Save a Java link</a>
-          </div>
-          <p class="toolkit-status" id="toolkitPushChip" aria-live="polite">Checking notification support…</p>
+        <div class="field">
+          <label for="editReminderSelect">Reminder</label>
+          <select id="editReminderSelect">
+            <option value="keep">Keep current reminder</option>
+            <option value="tomorrow">Tomorrow 9 AM</option>
+            <option value="tonight">Tonight 8 PM</option>
+            <option value="weekend">This weekend</option>
+            <option value="2d">In 2 days</option>
+            <option value="digest">Digest</option>
+            <option value="custom">Custom date &amp; time</option>
+            <option value="clear">Clear reminder</option>
+          </select>
         </div>
-        <div class="toolkit-cards reveal">
-          <article class="tool-card">
-            <div class="tool-card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3c0 4-4 5-4 9a4 4 0 0 0 8 0c0-4-4-5-4-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Java 21 + Spring Boot</h3>
-            <p>Every API route runs on the JVM. Entities, repositories, async enrichment and schedulers are plain Spring Java.</p>
-          </article>
-          <article class="tool-card">
-            <div class="tool-card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Installable PWA</h3>
-            <p>Add LinkRet to your home screen or desktop with generated icons, standalone window and an offline app shell.</p>
-          </article>
-          <article class="tool-card">
-            <div class="tool-card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 16V4M7 9l5-5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Share target</h3>
-            <p>Share a Java tutorial from YouTube, a blog or your browser straight into LinkRet. The save page opens pre-filled and ready.</p>
-          </article>
-          <article class="tool-card">
-            <div class="tool-card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </div>
-            <h3>Web Push alerts</h3>
-            <p>Enable alerts once per device. Timed reminders and digests arrive even when the tab is closed.</p>
-          </article>
+        <div id="editCustomReminderWrap" class="field" hidden>
+          <label for="editReminderInput">Exact date &amp; time</label>
+          <input id="editReminderInput" type="datetime-local" />
         </div>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section class="section faq" id="faq" aria-labelledby="faq-heading">
-      <div class="section-inner faq-inner">
-        <div class="section-head reveal">
-          <p class="eyebrow">FAQ</p>
-          <h2 class="section-title" id="faq-heading">Questions, answered.</h2>
+        <p id="editMessage" class="form-message" aria-live="polite"></p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" type="button" data-close-modal="editModal">Cancel</button>
+          <button id="editSaveBtn" class="btn btn-primary" type="submit">Save Changes</button>
         </div>
-        <div class="faq-list reveal">
-          <details>
-            <summary>Is LinkRet only for Java links?</summary>
-            <p>Yes — every topic, example and workflow is built around Java: Core Java, Spring Boot, JVM Internals, Concurrency, Java 21, Collections, Testing and any custom topic you add. You can save any public URL, but the library is designed for Java learning.</p>
-          </details>
-          <details>
-            <summary>How do reminders work?</summary>
-            <p>Choose a quick timer, tonight, this weekend, or an exact date and time when saving a link. While LinkRet is open, in-app reminders are checked every few seconds and appear as an alert card with a chime. On the Java backend, due alerts and digest bundles are processed every 30 seconds and, when you enable device alerts, delivered as Web Push notifications.</p>
-          </details>
-          <details>
-            <summary>What is Digest and how is it different?</summary>
-            <p>Links marked <strong>Digest</strong> do not have an individual reminder time. Instead, they wait and are bundled into a single digest notification on the days and time configured in <a class="inline-link" href="/library?action=settings">Settings</a>. Each link is included once, so you won&rsquo;t get repeated digests about the same item.</p>
-          </details>
-          <details>
-            <summary>How do I enable alerts on my device?</summary>
-            <p>Open <a class="inline-link" href="/library?action=settings">Settings</a> from the library and choose <strong>Enable alerts on this device</strong>. Your browser will ask for notification permission. Web Push requires the server to be configured with VAPID keys; without them, in-app alerts still work while the app is open.</p>
-          </details>
-          <details>
-            <summary>Can I install LinkRet as an app?</summary>
-            <p>Yes. In Chrome, Edge, or Android Chrome, choose <em>Install app</em> from the browser menu or the button in the features section. On iPhone or iPad, open the Share menu in Safari and select <em>Add to Home Screen</em>. LinkRet then launches in its own standalone window and can receive shared links.</p>
-          </details>
-          <details>
-            <summary>Which Java sites and platforms work?</summary>
-            <p>Any public <code>http</code> or <code>https</code> link — Oracle docs, Baeldung, Spring guides, YouTube talks, GitHub repos and more. YouTube and Instagram are detected automatically as platforms, and pages with Open Graph metadata show a real preview image. Sites that block scraping keep their URL and receive a sensible heuristic topic and duration.</p>
-          </details>
-          <details>
-            <summary>Where is my data stored?</summary>
-            <p>Links and settings live in the LinkRet Java backend database (PostgreSQL in production, H2 in local dev). On-device state such as custom categories, dismissed alert markers and the service worker cache stays in your browser.</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- Closing CTA -->
-    <section class="cta-band" aria-labelledby="cta-heading">
-      <div class="cta-inner reveal">
-        <span class="cta-cup" aria-hidden="true">&#9749;</span>
-        <h2 id="cta-heading">Start your Java reading list.</h2>
-        <p>One calm place for every Java link — and a gentle nudge at exactly the right moment.</p>
-        <div class="cta-actions">
-          <a class="btn btn-light btn-lg" href="/save">Save a Java link</a>
-          <a class="btn btn-outline-light btn-lg" href="/library">Open your library</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Footer -->
-  <footer class="page-footer" role="contentinfo">
-    <div class="page-footer-inner">
-      <div class="footer-brand">
-        <a href="#top" class="footer-brand-link" aria-label="LinkRet — back to top">
-          <img src="/icons/icon-192.png" width="28" height="28" alt="" />
-          <span>LinkRet<span class="nav-java-dot" aria-hidden="true">.java</span></span>
-        </a>
-        <p>Save the Java you mean to read.<br />Every link, right on time.</p>
-      </div>
-      <nav class="footer-links" aria-label="Footer navigation">
-        <div class="footer-col">
-          <span class="footer-col-title">Explore</span>
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#toolkit">Toolkit</a>
-          <a href="#faq">FAQ</a>
-        </div>
-        <div class="footer-col">
-          <span class="footer-col-title">Actions</span>
-          <a href="/save">Save a Java link</a>
-          <a href="/library">Saved library</a>
-          <a href="/library?action=settings">Settings</a>
-        </div>
-      </nav>
+      </form>
     </div>
-    <div class="page-footer-base">
-      <span>&copy; 2026 LinkRet. Built with Java 21 + Spring Boot.</span>
-      <span>Works offline as an installable PWA.</span>
-    </div>
-  </footer>
-
-  <!-- Notification stack -->
-  <div id="notifStack" class="notif-stack" aria-live="assertive" aria-label="Link reminders"></div>
-
-  <!-- Toast -->
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-
-  <script src="/config.js"></script>
-  <script src="/app.js" defer></script>
+  </div>
 </body>
 </html>

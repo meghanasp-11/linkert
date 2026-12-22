@@ -3,80 +3,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Save a Java link to LinkRet.java</title>
+  <title>LinkRet — Save Link</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div class="wrap">
     <header class="top">
-      <img class="top-icon" src="icon-48.png" width="34" height="34" alt="" />
-      <div>
-        <h1 class="top-title">LinkRet<span>.java</span></h1>
-        <p class="top-sub">Save Java &middot; remember it later</p>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <div>
+          <h1 class="top-title">LinkRet</h1>
+          <p class="top-sub">Save it. Get reminded.</p>
+        </div>
       </div>
+      <button id="openAppBtn" class="ghost-link" type="button">Open app</button>
     </header>
 
-    <div class="field">
-      <label class="field-label" for="url">URL</label>
-      <input id="url" type="url" placeholder="https://docs.oracle.com/en/java/..." autocomplete="url" />
-      <div id="titleMeta" class="meta"></div>
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="note">Note <span class="field-opt">(optional)</span></label>
-      <input id="note" type="text" maxlength="500" placeholder="Why save this Java link?" />
-    </div>
-
-    <div class="field">
-      <span class="field-label">Java topic</span>
-      <div id="categoryChips" class="chips" role="group" aria-label="Java topic"></div>
-      <div class="cat-row">
-        <input id="newCategoryInput" type="text" maxlength="40" placeholder="New topic, e.g. JVM GC" aria-label="New Java topic name" />
-        <button type="button" id="addCategoryBtn" class="mini-btn">Add</button>
+    <form id="saveForm" novalidate>
+      <div class="field">
+        <label class="field-label" for="urlInput">URL</label>
+        <input id="urlInput" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="https://example.com/article" required />
+        <div id="titleMeta" class="meta"></div>
       </div>
-      <div id="selectedCategoryText" class="selected-cat">Auto — LinkRet picks a Java topic.</div>
-    </div>
 
-    <div class="field">
-      <span class="field-label">Reminder <span class="field-opt">(optional)</span></span>
-      <div class="panel">
-        <div class="chips" role="group" aria-label="Reminder options">
-          <button type="button" class="chip timer-chip active" data-timer="none" aria-pressed="true">No alert</button>
-          <button type="button" class="chip timer-chip" data-timer="30" aria-pressed="false">30 min</button>
-          <button type="button" class="chip timer-chip" data-timer="60" aria-pressed="false">1 hr</button>
-          <button type="button" class="chip timer-chip" data-timer="120" aria-pressed="false">2 hr</button>
-          <button type="button" class="chip timer-chip" data-timer="tomorrow" aria-pressed="false">Tomorrow 9 AM</button>
-          <button type="button" class="chip timer-chip" data-timer="tonight" aria-pressed="false">Tonight 8 PM</button>
-          <button type="button" class="chip timer-chip" data-timer="weekend" aria-pressed="false">This weekend</button>
-          <button type="button" class="chip timer-chip" data-timer="digest" aria-pressed="false">Digest</button>
+      <div class="field">
+        <label class="field-label" for="noteInput">Short Note <span class="field-opt">optional</span></label>
+        <input id="noteInput" type="text" maxlength="500" autocomplete="off" placeholder="Why is this worth revisiting?" />
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="categoryLabel">Category</span>
+        <div id="categoryChips" class="chips" role="group" aria-labelledby="categoryLabel"></div>
+        <div class="inline-add">
+          <input id="newCategoryInput" type="text" maxlength="40" autocomplete="off" placeholder="New category (Study, Work, Design…)" aria-label="New category name" />
+          <button id="addCategoryBtn" class="mini-btn" type="button">+ Add</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="reminderLabel">Reminder</span>
+        <div id="reminderChips" class="chips" role="group" aria-labelledby="reminderLabel">
+          <button type="button" class="chip reminder-chip active" data-reminder="none" aria-pressed="true">No alert</button>
+          <button type="button" class="chip reminder-chip" data-reminder="2m" aria-pressed="false">2 min</button>
+          <button type="button" class="chip reminder-chip" data-reminder="15m" aria-pressed="false">15 min</button>
+          <button type="button" class="chip reminder-chip" data-reminder="1h" aria-pressed="false">1 hr</button>
+          <button type="button" class="chip reminder-chip" data-reminder="tonight" aria-pressed="false">Tonight 8 PM</button>
+          <button type="button" class="chip reminder-chip" data-reminder="tomorrow" aria-pressed="false">Tomorrow 9 AM</button>
+          <button type="button" class="chip reminder-chip" data-reminder="2d" aria-pressed="false">2 days</button>
+          <button type="button" class="chip reminder-chip" data-reminder="3d" aria-pressed="false">3 days</button>
+          <button type="button" class="chip reminder-chip" data-reminder="5d" aria-pressed="false">5 days</button>
+          <button type="button" class="chip reminder-chip" data-reminder="digest" aria-pressed="false">Digest</button>
         </div>
 
-        <label class="sub-label" for="customValue">Custom timer (auto-applies)</label>
-        <div class="timer-row">
-          <input id="customValue" type="number" min="1" max="43200" inputmode="numeric" placeholder="45" />
-          <select id="customUnit" aria-label="Timer unit">
-            <option value="minutes">Minutes</option>
-            <option value="hours">Hours</option>
-          </select>
+        <div class="custom-row">
+          <div class="custom-group">
+            <label class="sub-label" for="customTimerInput">Custom timer</label>
+            <div class="custom-controls">
+              <input id="customTimerInput" type="number" min="1" max="43200" step="1" inputmode="numeric" placeholder="30" />
+              <select id="customTimerUnit" aria-label="Custom timer unit">
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days">Days</option>
+              </select>
+            </div>
+          </div>
+          <div class="custom-group">
+            <label class="sub-label" for="exactReminderInput">Or exact date &amp; time</label>
+            <input id="exactReminderInput" type="datetime-local" />
+          </div>
         </div>
-
-        <label class="sub-label" for="remindAtInput">Or pick an exact date &amp; time</label>
-        <input id="remindAtInput" type="datetime-local" />
-
-        <div id="remindPreview" class="preview" aria-live="polite">No alert &mdash; saved to your Java library.</div>
+        <p id="reminderPreview" class="preview" aria-live="polite">No alert — saved immediately.</p>
       </div>
-    </div>
 
-    <div class="save-row">
-      <button id="saveBtn" class="save-btn" type="button">Save Java link</button>
-      <button id="openAppBtn" class="ghost-btn" type="button" title="Open your saved Java links">Open library</button>
-    </div>
-    <div id="status" class="status" role="status" aria-live="polite"></div>
+      <button id="saveBtn" class="save-btn" type="submit">Save Link</button>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </form>
 
     <div class="settings">
-      <label for="apiBase">LinkRet API base</label>
-      <input id="apiBase" type="text" value="https://linkret-java.azurewebsites.net" spellcheck="false" autocomplete="off" />
-      <div class="small">Defaults to the hosted app at https://linkret-java.azurewebsites.net. Use http://localhost:8080 for local development.</div>
+      <label class="field-label" for="apiBaseInput">LinkRet URL</label>
+      <input id="apiBaseInput" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="http://localhost:8080" />
+      <p class="small">Defaults to http://localhost:8080. Use your deployed LinkRet URL if you host it online.</p>
     </div>
   </div>
   <script src="popup.js"></script>

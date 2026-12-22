@@ -40,8 +40,10 @@ public class LinkEnrichmentWriter {
             link.setThumbnailUrl(thumbnailUrl.trim());
         }
 
-        boolean userChoseTopic = !isBlank(link.getTopicTag())
-                && !link.getTopicTag().trim().equalsIgnoreCase("General");
+        // A user-picked category (locked, or a legacy non-General value) is never overwritten.
+        boolean userChoseTopic = Boolean.TRUE.equals(link.getTopicLocked())
+                || (!isBlank(link.getTopicTag())
+                    && !link.getTopicTag().trim().equalsIgnoreCase("General"));
         if (!userChoseTopic && topicTag != null && !topicTag.isBlank()) {
             link.setTopicTag(topicTag.trim());
         }

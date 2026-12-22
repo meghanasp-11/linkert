@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "LinkRet.java Quick Save",
-  "version": "0.2.0",
-  "description": "Save the current Java page to your LinkRet library with a smart reminder.",
+  "name": "LinkRet Quick Save",
+  "version": "0.3.0",
+  "description": "Save the current page to LinkRet with a category and a reminder.",
   "icons": {
     "16": "icon-16.png",
     "32": "icon-32.png",
@@ -10,7 +10,7 @@
     "128": "icon-128.png"
   },
   "action": {
-    "default_title": "Save Java page to LinkRet",
+    "default_title": "Save to LinkRet",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icon-16.png",
@@ -19,9 +19,11 @@
       "128": "icon-128.png"
     }
   },
-  "permissions": ["activeTab", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["activeTab", "storage", "alarms"],
   "host_permissions": [
-    "https://linkret-java.azurewebsites.net/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],

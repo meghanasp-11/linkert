@@ -62,6 +62,7 @@ public class LinkService {
         }
 
         String userNote = normalizeNote(request.userNote());
+        boolean topicLocked = request.topicTag() != null && !request.topicTag().isBlank();
         String topicTag = normalizeTopic(request.topicTag());
         UserProfile profile = profileService.getOrCreateDefaultProfile();
         ZoneId userZone = resolveZoneId(profile.getTimezone());
@@ -78,6 +79,7 @@ public class LinkService {
                 .platform(platform)
                 .userNote(userNote)
                 .topicTag(topicTag)
+                .topicLocked(topicLocked)
                 .estDurationMins(estDurationMins)
                 .status(LinkStatus.ACTIVE)
                 .remindAt(reminder.remindAt())
@@ -121,7 +123,13 @@ public class LinkService {
             link.setUserNote(normalizeNote(request.userNote()));
         }
         if (request.topicTag() != null) {
-            link.setTopicTag(normalizeTopic(request.topicTag()));
+            if (request.topicTag().isBlank()) {
+                link.setTopicTag(DEFAULT_TOPIC_TAG);
+                link.setTopicLocked(false);
+            } else {
+                link.setTopicTag(normalizeTopic(request.topicTag()));
+                link.setTopicLocked(true);
+            }
         }
 
         if (Boolean.TRUE.equals(request.clearReminder())) {
@@ -169,7 +177,12 @@ public class LinkService {
      */
     @Transactional(readOnly = true)
     public Map<String, List<Link>> getLibraryGroupedByTopic() {
-        List<Link> links = linkRepository.findByStatusOrderByCreatedAtDesc(LinkStatus.ACTIVE);
+        return getLibraryGroupedByTopic(LinkStatus.ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, List<Link>> getLibraryGroupedByTopic(LinkStatus status) {
+        List<Link> links = linkRepository.findByStatusOrderByCreatedAtDesc(status);
         Map<String, List<Link>> grouped = new LinkedHashMap<>();
         for (Link link : links) {
             String tag = (link.getTopicTag() == null || link.getTopicTag().isBlank())
@@ -178,6 +191,28 @@ public class LinkService {
             grouped.computeIfAbsent(tag, ignored -> new ArrayList<>()).add(link);
         }
         return grouped;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Link> getLinksByStatus(LinkStatus status) {
+        return linkRepository.findByStatusOrderByCreatedAtDesc(status);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Link> getLinksByStatus(String rawStatus) {
+        return getLinksByStatus(parseStatus(rawStatus));
+    }
+
+    public LinkStatus parseStatus(String rawStatus) {
+        if (rawStatus == null || rawStatus.isBlank()) {
+            return LinkStatus.ACTIVE;
+        }
+        try {
+            return LinkStatus.valueOf(rawStatus.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "Invalid status: " + rawStatus + ". Allowed values: ACTIVE, SNOOZED, DONE, ARCHIVED");
+        }
     }
 
     @Transactional
@@ -216,6 +251,13 @@ public class LinkService {
     public Link markDone(UUID id) {
         Link link = findLinkOrThrow(id);
         link.setStatus(LinkStatus.DONE);
+        return linkRepository.save(link);
+    }
+
+    @Transactional
+    public Link restoreLink(UUID id) {
+        Link link = findLinkOrThrow(id);
+        link.setStatus(LinkStatus.ACTIVE);
         return linkRepository.save(link);
     }
 

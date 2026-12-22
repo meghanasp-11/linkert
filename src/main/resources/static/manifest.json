@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "LinkRet.java — Save Java. Remember it.",
+  "name": "LinkRet — Save links. Get reminded.",
   "short_name": "LinkRet",
-  "description": "Your Java developer reading library with smart reminders. Save Java docs, Spring guides, JVM deep dives and talks, choose when it matters, and get a quiet nudge.",
+  "description": "A fast, clutter-free personal link manager with your own categories and in-app reminder pop-ups and chimes.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -10,9 +10,9 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#f4fafd",
-  "theme_color": "#007396",
-  "categories": ["productivity", "education", "utilities"],
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
+  "categories": ["productivity", "utilities"],
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -35,29 +35,22 @@
   ],
   "shortcuts": [
     {
-      "name": "Save a Java link",
+      "name": "Save a link",
       "short_name": "Save",
-      "description": "Open the LinkRet save page",
-      "url": "/save",
+      "description": "Open LinkRet and save a link",
+      "url": "/",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Saved library",
-      "short_name": "Library",
-      "description": "Jump to your saved Java links",
-      "url": "/library",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Digest settings",
+      "name": "Settings",
       "short_name": "Settings",
-      "description": "Digest schedule, timezone and notifications",
-      "url": "/library?action=settings",
+      "description": "Open LinkRet settings",
+      "url": "/?settings=1",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "share_target": {
-    "action": "/save",
+    "action": "/",
     "method": "GET",
     "enctype": "application/x-www-form-urlencoded",
     "params": {

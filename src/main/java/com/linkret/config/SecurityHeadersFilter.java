@@ -21,7 +21,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
             "img-src 'self' data: blob: https:",
             "style-src 'self' 'unsafe-inline'",
             "script-src 'self'",
-            "connect-src 'self'",
+            "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
             "font-src 'self'",
             "manifest-src 'self'",
             "worker-src 'self'",

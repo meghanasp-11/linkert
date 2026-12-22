@@ -24,11 +24,14 @@ CREATE TABLE IF NOT EXISTS links (
     thumbnail_url     TEXT,
     user_note         TEXT,
     topic_tag         VARCHAR(100) NOT NULL DEFAULT 'General',
+    topic_locked      BOOLEAN NOT NULL DEFAULT FALSE,
     est_duration_mins INTEGER NOT NULL DEFAULT 5
                           CHECK (est_duration_mins >= 0),
     status            VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
                           CHECK (status IN ('ACTIVE', 'SNOOZED', 'DONE', 'ARCHIVED')),
     remind_at         TIMESTAMPTZ,
+    alert_preset      VARCHAR(20) DEFAULT 'NONE'
+                          CHECK (alert_preset IS NULL OR alert_preset IN ('NONE', 'TONIGHT', 'WEEKEND', 'DIGEST', 'CUSTOM')),
     snooze_count      INTEGER NOT NULL DEFAULT 0
                           CHECK (snooze_count >= 0),
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()

@@ -45,9 +45,14 @@ public class LinkController {
         return linkService.getMoodLinks(maxMins);
     }
 
+    @GetMapping
+    public List<Link> getLinks(@RequestParam(name = "status", defaultValue = "ACTIVE") String status) {
+        return linkService.getLinksByStatus(status);
+    }
+
     @GetMapping("/library")
-    public Map<String, List<Link>> getLibrary() {
-        return linkService.getLibraryGroupedByTopic();
+    public Map<String, List<Link>> getLibrary(@RequestParam(name = "status", defaultValue = "ACTIVE") String status) {
+        return linkService.getLibraryGroupedByTopic(linkService.parseStatus(status));
     }
 
     @PatchMapping("/{id}/snooze")
@@ -58,6 +63,11 @@ public class LinkController {
     @PatchMapping("/{id}/done")
     public Link markDone(@PathVariable UUID id) {
         return linkService.markDone(id);
+    }
+
+    @PatchMapping("/{id}/restore")
+    public Link restoreLink(@PathVariable UUID id) {
+        return linkService.restoreLink(id);
     }
 
     @PatchMapping("/{id}")
