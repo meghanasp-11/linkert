@@ -39,6 +39,8 @@ services:
         value: "1"
       - key: JPA_DDL_AUTO
         value: update
+      - key: GEMINI_API_KEY
+        sync: false
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
       - key: JAVA_TOOL_OPTIONS
