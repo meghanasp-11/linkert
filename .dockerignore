@@ -7,4 +7,9 @@
 .env.*
 target
 extension
+node_modules
+.neon
+neon.ts
+package.json
+package-lock.json
 *.log

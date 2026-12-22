@@ -47,3 +47,5 @@ application-secret.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+.neon
+node_modules/
