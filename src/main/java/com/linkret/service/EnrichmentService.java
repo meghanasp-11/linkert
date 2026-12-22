@@ -43,7 +43,7 @@ public class EnrichmentService {
     private static final Pattern JSON_OBJECT = Pattern.compile("\\{.*\\}", Pattern.DOTALL);
     private static final Pattern MODEL_NAME = Pattern.compile("[A-Za-z0-9._-]+");
     private static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{6,20}");
-    private static final String DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+    private static final String DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
     private static final String DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
 
     private final LinkRepository linkRepository;

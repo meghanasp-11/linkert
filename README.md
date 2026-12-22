@@ -52,7 +52,7 @@ LinkRet is a **general-purpose** read-later and reminder app—save articles, vi
 | --- | --- |
 | Backend | Java 21, Spring Boot 3.5.16, Maven |
 | Persistence | Spring Data JPA / Hibernate, PostgreSQL (production), H2 (local / test / optional Azure single-instance) |
-| Scraping & AI | Jsoup 1.24.1 (SSRF-guarded), optional Gemini REST API (`gemini-2.5-flash` default) |
+| Scraping & AI | Jsoup 1.24.1 (SSRF-guarded), optional Gemini REST API (`gemini-3.5-flash-lite` default) |
 | Frontend | Vanilla HTML, CSS, JavaScript (single-page dark-mode PWA, strict CSP `script-src 'self'`) |
 | Extension | Chrome Manifest V3 (`activeTab`, `storage`, `alarms`) |
 | Testing | JUnit / Spring MockMvc (`LinkRetApiTests`) |
@@ -145,7 +145,7 @@ Copy `.env.example` for local reference. **Never commit `.env` or real credentia
 | `PORT` | No | `8080` | HTTP server port |
 | `JPA_DDL_AUTO` | No | `update` | Hibernate DDL strategy for the default profile |
 | `GEMINI_API_KEY` | No | *(empty)* | Enables Gemini auto-classification; heuristics used when unset |
-| `GEMINI_MODEL` | No | `gemini-2.5-flash` | Gemini model name |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini model name |
 | `GEMINI_API_BASE` | No | `https://generativelanguage.googleapis.com` | Gemini API base URL |
 | `APP_CORS_ORIGINS` | No | *(empty)* | Extra comma-separated CORS origin patterns for `/api/**` |
 | `AZURE_H2_URL` | No | `jdbc:h2:file:/home/linkret;...` | Overrides H2 file path in the `azure` profile |
