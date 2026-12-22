@@ -4,7 +4,7 @@
 
   const CATEGORIES_KEY = 'linkret.categories.v1';
   const API_BASE_KEY = 'linkretApiBase';
-  const DEFAULT_API_BASE = 'http://localhost:8080';
+  const DEFAULT_API_BASE = 'https://linkret-java.azurewebsites.net';
   const MAX_URL_LENGTH = 2048;
   const DEFAULT_CATEGORIES = ['Core Java', 'Spring Boot', 'JVM Internals', 'Concurrency', 'Java 21', 'Testing'];
 
@@ -389,6 +389,32 @@
     }
   }
 
+  function requestApiPermission(apiBase) {
+    return new Promise((resolve) => {
+      try {
+        const u = new URL(apiBase);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+          resolve(false);
+          return;
+        }
+        if (!chrome.permissions || typeof chrome.permissions.request !== 'function') {
+          resolve(true);
+          return;
+        }
+        // Chrome match patterns do not include ports; grant the whole host (all ports).
+        chrome.permissions.request({ origins: [u.protocol + '//' + u.hostname + '/*'] }, (granted) => {
+          if (chrome.runtime.lastError) {
+            resolve(true); // already-granted or unavailable; let fetch verify
+            return;
+          }
+          resolve(Boolean(granted));
+        });
+      } catch (_) {
+        resolve(true);
+      }
+    });
+  }
+
   async function fetchBackendCategories(apiBase) {
     try {
       const res = await fetch(apiBase + '/api/links/library');
@@ -487,6 +513,13 @@
     setStatus('Saving to LinkRet…');
 
     try {
+      const allowed = await requestApiPermission(apiBase);
+      if (!allowed) {
+        setStatus('Chrome needs permission to reach ' + new URL(apiBase).origin + '. Click Save again and allow access.', 'error');
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Java link';
+        return;
+      }
       await saveApiBase(apiBase);
       savedApiBase = apiBase;
       apiBaseEl.value = apiBase;

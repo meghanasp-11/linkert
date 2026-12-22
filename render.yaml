@@ -1,8 +1,12 @@
 # Render Blueprint: deploy LinkRet (frontend + backend) as ONE free Docker web service.
 # Usage: Render Dashboard -> New -> Blueprint -> select this repo -> fill in DB_* values.
 # Database: create a free PostgreSQL database (Supabase or Neon) and paste its JDBC details.
+#   Supabase pooler example:
+#   DB_URL=jdbc:postgresql://aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0
+#   DB_USER=postgres.<project-ref>, DB_PASSWORD=<db-password>
 # Optional env vars to add in the Render dashboard afterwards:
 #   GEMINI_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, APP_CORS_ORIGINS
+# (leave APP_CORS_ORIGINS unset for same-origin hosting — the single service serves the UI too)
 services:
   - type: web
     name: linkret

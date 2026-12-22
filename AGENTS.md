@@ -19,7 +19,7 @@
 
 ## Tech Stack (100% Free Tier)
 - **Backend**: Java 21, Spring Boot `3.5.16` (Maven), Spring Web, Spring Data JPA, PostgreSQL JDBC Driver, Lombok, `@Async`, `@Scheduled`
-- **Database**: Supabase PostgreSQL via JDBC environment variables (`DB_URL`, `DB_USER`, `DB_PASSWORD`), plus H2 runtime/test database for zero-config local dev (`--spring.profiles.active=local`)
+- **Database**: default/Render/Docker profile uses PostgreSQL via JDBC environment variables (`DB_URL`, `DB_USER`, `DB_PASSWORD`); H2 runtime/test database for zero-config local dev (`--spring.profiles.active=local`) and persistent H2 file storage on App Service persistent `/home` for Azure F1 (`--spring.profiles.active=azure`)
 - **Enrichment**: Jsoup (`1.24.1`) for metadata/thumbnails + Gemini API free tier for `topic_tag` and `est_duration_mins`
 - **Push Notifications**: `webpush-java` with VAPID keys (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`); when unconfigured, in-app alerts still work and `/api/profile/push-config` reports `configured: false`
 - **Frontend**: Thin vanilla HTML/CSS/JS PWA served from `src/main/resources/static/` (strict CSP, no inline scripts or event handlers)
@@ -30,6 +30,9 @@
 d:/Project/linkert/
 ├── pom.xml                                  # Maven build (com.linkret:linkret, Java 21, Spring Boot 3.5.16)
 ├── .env.example                             # Template for required environment variables
+├── Dockerfile                               # Single-container build (UI + API) for Render/Docker
+├── render.yaml                              # Render Blueprint (free Docker web service)
+├── scripts/deploy-azure.ps1                 # One-command Azure App Service F1 jar deploy
 ├── .gitignore                               # Java/Maven/env/IDE ignores
 ├── AGENTS.md                                # Project context, conventions, and 5-step plan
 └── src/
@@ -43,7 +46,9 @@ d:/Project/linkert/
     │   │   ├── scheduler/                   # @Scheduled alert triggers & digest bundling
     │   │   └── config/                      # Async executor, CORS, WebClient/RestClient, security/app properties
     │   └── resources/
-    │       ├── application.properties       # Env-var config (default: PostgreSQL; `local` profile: H2)
+    │       ├── application.properties       # Env-var config (default: PostgreSQL)
+    │       ├── application-local.properties # Local H2 in-memory profile (`local`)
+    │       ├── application-azure.properties # Azure App Service F1 H2 file profile (`azure`)
     │       └── static/                      # Thin vanilla HTML/CSS/JS PWA assets
     │           ├── index.html               # Landing page only
     │           ├── save.html                # Dedicated Save Link page

@@ -22,7 +22,7 @@ LinkRet.java is a Java developer's reading library with smart reminders. It save
 ## Tech stack (free-tier friendly)
 
 - Java 21, Spring Boot 3.5.16 (Maven)
-- PostgreSQL (Supabase) via env vars for production; H2 in-memory database for zero-config local dev (`local` profile)
+- PostgreSQL (Supabase/Neon) via env vars for production; H2 in-memory database for zero-config local dev (`local` profile); H2 file storage for the single-instance Azure App Service free-tier `azure` profile
 - Jsoup + Gemini API (free tier) for enrichment
 - Vanilla HTML/CSS/JS PWA served by Spring Boot from `src/main/resources/static/`
 - Chrome Extension (Manifest V3) in `extension/`
@@ -54,11 +54,11 @@ Then open:
 
 ## Environment variables (production / Supabase)
 
-Copy `.env.example` as a reference and set these in your host (Render/Koyeb/etc.):
+Copy `.env.example` as a reference and set these in your host (Render/Azure/Docker):
 
 ### Database (Supabase PostgreSQL)
 
-- `DB_URL` — JDBC URL (e.g. `jdbc:postgresql://<host>:5432/postgres?sslmode=require`)
+- `DB_URL` — JDBC URL (e.g. `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0` for Supabase pooler, or `jdbc:postgresql://<host>/<db>?sslmode=require` for Neon)
 - `DB_USER`
 - `DB_PASSWORD`
 
@@ -93,15 +93,19 @@ If VAPID keys are not configured, the server still runs and the PWA shows a clea
 
 ## Load the Chrome Extension (unpacked)
 
-1. Start LinkRet locally (default `http://localhost:8080`).
-2. Open `chrome://extensions`.
-3. Enable **Developer mode** (top-right).
-4. Click **Load unpacked** and select the `extension/` folder from this repo.
-5. Pin **LinkRet.java Quick Save** and click its icon on any tab to save the current URL with a note, Java topic and reminder preset (including Digest). **Open library** opens `/library` (or the just-saved link via `/library?link=...`).
+1. Open `chrome://extensions`.
+2. Enable **Developer mode** (top-right).
+3. Click **Load unpacked** and select the `extension/` folder from this repo.
+4. Pin **LinkRet.java Quick Save** and click its icon on any tab to save the current URL with a note, Java topic and reminder preset (including Digest). **Open library** opens `/library` (or the just-saved link via `/library?link=...`).
 
-The extension defaults to `http://localhost:8080` and lets you change the API base in the popup. It is capture-only: reminders and digests are scheduled and delivered by the LinkRet backend (in-app + Web Push), avoiding duplicate notifications. Host permissions are limited to localhost/127.0.0.1; for a hosted instance, the backend's CORS configuration allows `chrome-extension://` origins.
+The extension defaults to the hosted app at `https://linkret-java.azurewebsites.net`, so it works without a local server. For local development, start LinkRet locally (default `http://localhost:8080`) and change **LinkRet API base** in the popup. It is capture-only: reminders and digests are scheduled and delivered by the LinkRet backend (in-app + Web Push), avoiding duplicate notifications. Host permissions include the hosted app and `localhost`/`127.0.0.1`; for any other API base Chrome asks for permission on first save. The backend's CORS configuration allows `chrome-extension://` origins.
 
 ## Deploy (one service hosts both frontend and backend)
+
+**Current hosted instance:** [https://linkret-java.azurewebsites.net](https://linkret-java.azurewebsites.net) —
+free Azure App Service **F1** (Linux, Java 21), HTTPS-only, persistent H2 storage at
+`/home/linkret.mv.db`, and Web Push VAPID keys configured. The PWA and `/api/**` are served
+from this single HTTPS origin; the Chrome extension defaults to it.
 
 The backend is the Spring Boot app in `src/main/java`. It serves **both**:
 
@@ -117,8 +121,8 @@ options below, or follow "Hosting the frontend separately" at the end.
 
 | Thing | Required? | Free option |
 | --- | --- | --- |
-| Docker web service (Spring Boot jar — UI + API) | **Yes** | Render free Web Service, Koyeb, Fly.io, any VPS/Docker host |
-| PostgreSQL database | **Yes** (production) | Supabase free Postgres or Neon free Postgres |
+| Web service (Spring Boot jar/Docker — UI + API) | **Yes** | Render free Web Service, Azure App Service F1 (with the `azure` profile), any Docker host / VPS |
+| PostgreSQL database | Production default | Supabase free Postgres or Neon free Postgres (Azure `azure` profile needs no external DB) |
 | `GEMINI_API_KEY` | Optional | Google AI Studio free tier (heuristics used when absent) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Optional | Any standard VAPID / P-256 Web Push key generator (in-app alerts work without them) |
 
@@ -144,6 +148,38 @@ You do **not** need to host the frontend separately — it is packaged inside th
 Render free notes: the service sleeps after ~15 minutes without traffic and wakes on the next
 request (first load can take 30–60 s). Render's own free Postgres expires after 30 days, so use
 Supabase/Neon for data that should persist.
+
+### Azure App Service (free F1 tier, no external database account)
+
+For an all-in-one online deployment using an Azure free-tier subscription (for example Azure for
+Students), LinkRet can run as a Java 21 jar on App Service **F1 (LinuxFree)** with the `azure`
+profile. That profile stores data in an H2 file on App Service persistent storage
+(`/home/linkret.mv.db`), so no separate database account is required. It is single-instance; use
+the default PostgreSQL profile (Render/Docker) for multi-instance or long-term production.
+
+1. Sign in with `az login`.
+2. Optionally set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` or
+   `APP_CORS_ORIGINS` in your shell; the deploy script copies those values into App Service
+   settings when present (secrets are never stored in the repo).
+3. From the repo root, run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\deploy-azure.ps1 -ResourceGroup linkret-rg -AppName linkret-java -Location uaenorth
+   ```
+
+   The script builds the jar, creates/updates the Linux F1 plan and Java 21 web app, sets
+   `SPRING_PROFILES_ACTIVE=azure`, enforces HTTPS, deploys the jar and prints the URL. Some
+   student subscriptions restrict regions via Azure Policy; `uaenorth` is used by default, change
+   `-Location` to another allowed region if needed.
+4. Open `https://<app-name>.azurewebsites.net` and check `/api/health`. Tables are created/updated
+   automatically (`ddl-auto=update`), data persists in `/home/linkret.mv.db` across restarts and
+   redeploys, and configured VAPID keys make `/api/profile/push-config` report
+   `configured: true`.
+
+Azure free tier notes: F1 has no Always On; the app unloads after idle and wakes on the next
+request (first load can take 15–60 s). It is limited to ~60 CPU minutes/day and one instance, so
+scheduled reminders/digests fire only while the app is awake. For around-the-clock delivery use
+Render with an uptime ping or an always-on host.
 
 ### Any Docker host / VPS
 
@@ -171,13 +207,19 @@ If you still want the static UI on a separate host, wire it to the backend:
 
 If the static frontend cannot reach the backend (missing `LINKRET_API_BASE`, backend asleep, or origin not allowed by CORS), the library shows a clear connection error instead of silently appearing empty.
 
-### Koyeb (Docker)
+### Troubleshooting: "Could not load your library: Cannot reach the LinkRet backend"
 
-1. Push this repo to GitHub.
-2. Create a new Koyeb **Web Service** from the repo.
-3. Select the `Dockerfile` builder.
-4. Add the same environment variables (`DB_URL`, `DB_USER`, `DB_PASSWORD`, optional keys).
-5. Deploy (Koyeb provides `PORT`; the app listens on it).
+That message means the browser loaded the frontend but its API call to `/api/...` failed:
+
+- **Static-only deployment:** if you deployed only `src/main/resources/static/` to
+  Vercel/Netlify/GitHub Pages, there is no backend at that origin. Deploy the Spring Boot
+  jar/Docker service too (Render or Azure) and use that single URL for both UI and API — or set
+  `window.LINKRET_API_BASE` in `src/main/resources/static/config.js` to the backend URL and add
+  the frontend origin to `APP_CORS_ORIGINS` on the backend.
+- **Free host asleep:** single-service free deployments can pause when idle; wait 15–60 s and
+  refresh so the first request wakes the backend.
+- **Local:** make sure the java process is running (`http://localhost:8080/api/health`) and open
+  `http://localhost:8080/library` rather than opening `library.html` directly from disk.
 
 ## API quick reference
 

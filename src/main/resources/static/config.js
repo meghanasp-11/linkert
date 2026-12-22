@@ -1,10 +1,11 @@
-// LinkRet runtime configuration (public, no secrets).
+// Runtime configuration (public, no secrets).
 //
-// Leave empty when the Spring Boot backend serves this PWA (same origin) -
-// that is the recommended setup: one service hosts both the UI and /api.
+// Recommended: leave empty and host the Spring Boot backend + this frontend as ONE
+// service (Docker / Render / Azure). The UI then calls /api on the same origin and
+// never hits "Cannot reach the LinkRet backend".
 //
 // If you host this static frontend separately (Vercel, Netlify, GitHub Pages, ...),
-// set the public URL of your LinkRet backend here (no trailing slash), for example:
-//   window.LINKRET_API_BASE = 'https://linkret-api.onrender.com';
-// and allow this frontend's origin on the backend via APP_CORS_ORIGINS.
+// you MUST set the public URL of your LinkRet backend here (no trailing slash), e.g.
+//   window.LINKRET_API_BASE = 'https://linkret-java.azurewebsites.net';
+// and also add this frontend's origin to APP_CORS_ORIGINS on the backend.
 window.LINKRET_API_BASE = '';

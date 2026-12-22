@@ -20,5 +20,10 @@
     }
   },
   "permissions": ["activeTab", "storage"],
-  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"]
+  "host_permissions": [
+    "https://linkret-java.azurewebsites.net/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
 }
