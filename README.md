@@ -1,5 +1,7 @@
 # LinkRet.java (Link + Alert)
 
+> Full architecture, API, data-model and implementation reference: [PROJECT_DESCRIPTION.md](PROJECT_DESCRIPTION.md)
+
 LinkRet.java is a Java developer's reading library with smart reminders. It saves the Java docs, Spring Boot guides, JVM deep dives, conference talks and repos you mean to read — then nudges you when you actually have time. Built with Java 21 + Spring Boot from the API to the scheduler.
 
 ## Pages
