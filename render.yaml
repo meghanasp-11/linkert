@@ -21,8 +21,8 @@ services:
     name: linkret
     runtime: docker
     plan: free
-    # Match your database region for lowest latency (e.g., singapore, frankfurt, oregon).
-    region: singapore
+    # Leave region unset so existing Render Blueprint services keep their current region
+    # (Render does not allow changing region after creation; new services default to oregon).
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: true
